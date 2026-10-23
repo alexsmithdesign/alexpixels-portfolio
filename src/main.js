@@ -164,27 +164,6 @@ window.addEventListener('resize', () => {
   galleryInstances.forEach(g => g.resize());
 });
 
-/* ===============================
-   ART GALLERY ACCORDION
-================================ */
-const artGalleryToggle = document.querySelector('.art-gallery-toggle');
-const artGalleryCollapsible = document.querySelector('.art-gallery-collapsible');
-if (artGalleryToggle && artGalleryCollapsible) {
-  function toggleArtGallery() {
-    const isOpen = artGalleryCollapsible.classList.toggle('open');
-    artGalleryToggle.setAttribute('aria-expanded', isOpen);
-    if (isOpen) {
-      galleryInstances.forEach(g => g.resize());
-    }
-  }
-  artGalleryToggle.addEventListener('click', toggleArtGallery);
-  artGalleryToggle.addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      toggleArtGallery();
-    }
-  });
-}
 
 /* ===============================
    GALLERY LIGHTBOX
