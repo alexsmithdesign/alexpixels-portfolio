@@ -1,49 +1,5 @@
 import './style.css';
-
-/* ===============================
-   TYPEWRITER EFFECT
-================================ */
-function prepareTypewriter(el) {
-  const text = el.textContent;
-  el.textContent = '';
-  el.setAttribute('data-tw-ready', '');
-  for (const char of text) {
-    const span = document.createElement('span');
-    span.className = 'tw-char';
-    span.textContent = char === ' ' ? ' ' : char;
-    el.appendChild(span);
-  }
-}
-
-function runTypewriter(el, charDelay = 30) {
-  return new Promise(resolve => {
-    const chars = el.querySelectorAll('.tw-char');
-    if (!chars.length) { resolve(); return; }
-    let i = 0;
-    let lastTime = 0;
-    function step(timestamp) {
-      if (!lastTime) lastTime = timestamp;
-      while (i < chars.length && timestamp - lastTime >= charDelay) {
-        chars[i].classList.add('tw-visible');
-        i++;
-        lastTime += charDelay;
-      }
-      if (i < chars.length) {
-        requestAnimationFrame(step);
-      } else {
-        resolve();
-      }
-    }
-    requestAnimationFrame(step);
-  });
-}
-
-/* ===============================
-   PREPARE TYPEWRITER TARGETS
-================================ */
-document.querySelectorAll('.fade-in-section').forEach(section => {
-  section.querySelectorAll('.section-title').forEach(el => prepareTypewriter(el));
-});
+import { artworks } from './gallery-data.js';
 
 /* ===============================
    SCROLL FADE-IN SECTIONS
@@ -52,17 +8,6 @@ const fadeObserver = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
     if (entry.isIntersecting) {
       entry.target.classList.add('visible');
-
-      const cards = entry.target.querySelectorAll('.case-study-card');
-      cards.forEach((card, i) => {
-        setTimeout(() => card.classList.add('visible'), i * 150);
-      });
-
-      const sectionTitle = entry.target.querySelector('.section-title');
-      if (sectionTitle) {
-        setTimeout(() => runTypewriter(sectionTitle, 30), 200);
-      }
-
       fadeObserver.unobserve(entry.target);
     }
   });
@@ -71,6 +16,7 @@ const fadeObserver = new IntersectionObserver((entries) => {
 const fadeSections = Array.from(document.querySelectorAll('.fade-in-section'));
 fadeSections.forEach(el => fadeObserver.observe(el));
 
+// Sections already on screen at load fade in one after another.
 requestAnimationFrame(() => {
   let delay = 0;
   fadeSections.forEach(el => {
@@ -78,8 +24,6 @@ requestAnimationFrame(() => {
     if (rect.top < window.innerHeight && rect.bottom > 0 && !el.classList.contains('visible')) {
       setTimeout(() => {
         el.classList.add('visible');
-        const sectionTitle = el.querySelector('.section-title');
-        if (sectionTitle) setTimeout(() => runTypewriter(sectionTitle, 30), 200);
         fadeObserver.unobserve(el);
       }, delay);
       delay += 250;
@@ -88,161 +32,251 @@ requestAnimationFrame(() => {
 });
 
 /* ===============================
-   ART GALLERY — FLOATING 3D DRIFT
-   Images float at different depths and drift sideways forever.
-   Work happens in screen space: each item has a screen-x that wraps
-   around a loop wider than the stage, then gets converted to a 3D
-   position, so nearer items move faster (parallax) and wrapping
-   always happens off-screen.
+   ART GALLERY — STACKED 3D RINGS
+   Three rings stacked on top of each other, each spinning the opposite way from
+   its neighbour. Pictures fill the rows in order (first set in the top row, and
+   so on). Only each ring's front half shows; pictures fade as they turn away.
+   A row with too few pictures to go all the way round repeats them.
+   Drag a row to spin it (with momentum); the wheel / trackpad speeds every row
+   along its own direction; hovering a row pauses it; keyboard focus spins the
+   focused picture to the front.
 ================================ */
 const artStage = document.getElementById('art-stage');
 const artTrack = document.getElementById('art-track');
 let artDragMoved = false;
 
-if (artStage && artTrack) {
-  const PERSPECTIVE = 1000;
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const artItems = Array.from(artTrack.querySelectorAll('.art-item'));
+// Build one card per artwork (src/gallery-data.js).
+function buildArtItem(art) {
+  const item = document.createElement('figure');
+  item.className = 'art-item';
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'art-card';
+  card.dataset.slug = art.slug;
+  card.setAttribute('aria-label', `Open ${art.title}`);
+  const img = document.createElement('img');
+  img.src = art.image;
+  img.alt = art.alt || '';
+  img.decoding = 'async';
+  img.draggable = false;
+  const caption = document.createElement('figcaption');
+  caption.className = 'art-title';
+  caption.innerHTML = '<span class="gallery-title-text"></span><span class="gallery-title-rect"></span>';
+  caption.firstChild.textContent = art.title;
+  card.append(img, caption);
+  item.append(card);
+  return item;
+}
 
-  // Depth layers: z (px toward the viewer), shade over the card, and vertical bands.
-  const LAYERS = [
-    { z: -700, shade: 0.55, bands: [-0.62, 0.05, 0.62, -0.25, 0.35] },
-    { z: -300, shade: 0.28, bands: [0.4, -0.45, 0.1, -0.1, 0.5] },
-    { z: 120,  shade: 0,    bands: [-0.2, 0.3, -0.35, 0.15] },
-  ];
-
-  // Small seeded random so the layout is the same on every visit.
-  let seed = 7;
-  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-
-  // Deal items into layers round-robin (far, mid, near, far, ...).
-  const layerCounts = [0, 0, 0];
-  const placed = artItems.map((el, i) => {
-    const layerIdx = i % LAYERS.length;
-    const slot = layerCounts[layerIdx]++;
-    return { el, layerIdx, slot, jitterX: rand() - 0.5, jitterY: rand() - 0.5, jitterZ: (rand() - 0.5) * 120 };
+if (artTrack) {
+  artworks.forEach(art => artTrack.append(buildArtItem(art)));
+  // One listener for every card, the repeated copies included.
+  artTrack.addEventListener('click', e => {
+    const card = e.target.closest('.art-card');
+    if (!card || artDragMoved) return;   // a drag, not a click
+    openArtwork(card.dataset.slug);
   });
+}
 
-  let stageW = 0, stageH = 0, pad = 0, loopW = 0, mobile = false;
+if (artStage && artTrack) {
+  const ROWS = 3;
+  const AUTO_SPEED = 28;      // px per second along each row
+  const GAP = 40;             // space between pictures in a row
+  const ROW_GAP = 0.14;       // fraction of each row's height left empty between rows
+  const PAD_Y = 36;           // space above the top row and below the bottom row (inside the stage, so shadows show)
+  const MIN_ASPECT = 0.6, MAX_ASPECT = 1.8;   // card width limits, as multiples of its height
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const originals = Array.from(artTrack.querySelectorAll('.art-item'));
+  const perRow = Math.ceil(originals.length / ROWS);
+
+  const rows = Array.from({ length: ROWS }, (_, r) => ({
+    dir: r % 2 === 0 ? -1 : 1,                    // top row runs left, middle right, bottom left
+    originals: originals.slice(r * perRow, (r + 1) * perRow),
+    copies: [],                                   // clones that repeat the row round the ring
+    slots: [],                                    // [{ el, s }] s = arc position of the slot's centre
+    C: 1, R: 1, y: 0,
+    offset: 0, vel: 0, spin: 0, target: null,
+  }));
+  rows.forEach((row, r) => row.originals.forEach(el => { el.dataset.row = r; }));
+
+  const wrap = (v, m) => ((v % m) + m) % m;
+  let cardH = 240, pitch = 280, padY = PAD_Y;
+
+  function cardWidth(item) {
+    const img = item.querySelector('img');
+    const aspect = img.naturalWidth ? img.naturalWidth / img.naturalHeight : 1;
+    return Math.round(cardH * Math.min(MAX_ASPECT, Math.max(MIN_ASPECT, aspect)));
+  }
+
+  function setCopies(row, k) {
+    while (row.copies.length > k - 1) row.copies.pop().forEach(el => el.remove());
+    while (row.copies.length < k - 1) {
+      row.copies.push(row.originals.map(orig => {
+        const clone = orig.cloneNode(true);
+        clone.setAttribute('aria-hidden', 'true');           // screen readers / Tab see each piece once
+        clone.querySelector('.art-card').tabIndex = -1;
+        artTrack.append(clone);
+        return clone;
+      }));
+    }
+  }
 
   function layout() {
-    stageW = artStage.clientWidth;
-    stageH = artStage.clientHeight;
-    mobile = window.innerWidth <= 768;
-    pad = mobile ? 260 : 420;            // > half the largest on-screen card width
-    loopW = stageW + pad * 2;
-
-    placed.forEach(p => {
-      const layer = LAYERS[p.layerIdx];
-      const z = (mobile ? layer.z * 0.6 : layer.z) + p.jitterZ;
-      p.scale = PERSPECTIVE / (PERSPECTIVE - z);
-      p.z = z;
-      const count = layerCounts[p.layerIdx];
-      // Evenly spaced along the loop, nudged so spacing feels organic.
-      p.baseX = ((p.slot + 0.5 + p.jitterX * 0.6) / count) * loopW + p.layerIdx * (loopW / 7);
-      const band = layer.bands[p.slot % layer.bands.length] + p.jitterY * 0.12;
-      p.y = (band * stageH * 0.42) / p.scale;
-      p.el.style.setProperty('--shade', layer.shade);
-      p.el.style.zIndex = String(p.layerIdx * 10 + p.slot);
+    const stageW = artStage.clientWidth, stageH = artStage.clientHeight;
+    padY = window.innerWidth <= 1024 ? 20 : PAD_Y;
+    pitch = (stageH - padY * 2) / ROWS;
+    cardH = Math.round(pitch * (1 - ROW_GAP));
+    artStage.style.setProperty('--card-h', `${cardH}px`);
+    // Big enough that pictures reach the stage's edges before they turn away.
+    const minR = Math.max(stageW * 0.95, 700);
+    rows.forEach((row, r) => {
+      const widths = row.originals.map(cardWidth);
+      const setLen = widths.reduce((sum, w) => sum + w + GAP, 0) || 1;
+      const k = Math.max(1, Math.ceil((2 * Math.PI * minR) / setLen));
+      setCopies(row, k);
+      const frac = row.offset / row.C;                         // keep the spin's place across relayouts
+      row.C = setLen * k;
+      row.R = row.C / (2 * Math.PI);
+      row.offset = frac * row.C;
+      row.y = (r - (ROWS - 1) / 2) * pitch;
+      row.slots = [];
+      let s = 0;
+      [row.originals, ...row.copies].forEach(set => set.forEach((el, i) => {
+        el.querySelector('.art-card').style.width = `${widths[i]}px`;
+        row.slots.push({ el, s: s + widths[i] / 2 });
+        s += widths[i] + GAP;
+      }));
     });
   }
 
-  let offset = 0;
-  let speed = 0;                 // current px/sec (eases toward target)
-  const BASE_SPEED = 28;         // screen px/sec at depth scale 1
-  let hovering = false;
-  let dragging = false;
-  let running = false;
-  let lastT = 0;
-
-  const mod = (n, m) => ((n % m) + m) % m;
-
   function render() {
-    const cx = stageW / 2;
-    for (const p of placed) {
-      const screenX = mod(p.baseX - offset * p.scale, loopW) - pad;
-      const x = (screenX - cx) / p.scale;
-      p.el.style.transform = `translate3d(${x}px, ${p.y}px, ${p.z}px)`;
+    for (const row of rows) {
+      for (const { el, s } of row.slots) {
+        const a = (wrap(s + row.offset + row.C / 2, row.C) - row.C / 2) / row.R;   // 0 = front, ±π = back
+        const c = Math.cos(a);
+        const opacity = Math.min(1, Math.max(0, (c - 0.15) / 0.35));
+        el.style.transform = `translate3d(${(Math.sin(a) * row.R).toFixed(1)}px, ${row.y.toFixed(1)}px, ${((c - 1) * row.R).toFixed(1)}px) rotateY(${a.toFixed(4)}rad)`;
+        el.style.opacity = opacity.toFixed(3);
+        el.style.setProperty('--shade', ((1 - c) * 0.9).toFixed(3));
+        el.classList.toggle('is-ghost', opacity < 0.15);
+        el.style.visibility = opacity === 0 ? 'hidden' : '';
+      }
     }
   }
+
+  let hoverRow = -1, dragRow = -1, running = false, lastT = 0;
 
   function frame(t) {
     if (!running) return;
     const dt = lastT ? Math.min((t - lastT) / 1000, 0.05) : 0;
     lastT = t;
-    const target = (hovering || dragging || reduceMotion.matches) ? 0 : BASE_SPEED;
-    speed += (target - speed) * Math.min(1, dt * 3);
-    offset += speed * dt;
+    rows.forEach((row, r) => {
+      if (r === dragRow) return;
+      if (row.target !== null) {
+        row.offset += (row.target - row.offset) * Math.min(1, dt * 5);
+        if (Math.abs(row.target - row.offset) < 0.5) { row.offset = row.target; row.target = null; }
+        return;
+      }
+      const goal = (r === hoverRow || reduceMotion.matches) ? 0 : AUTO_SPEED;
+      row.spin += (goal - row.spin) * Math.min(1, dt * 2.5);
+      row.vel *= Math.exp(-dt * 2.4);
+      if (Math.abs(row.vel) < 1) row.vel = 0;
+      row.offset += (row.dir * row.spin + row.vel) * dt;
+    });
     render();
     requestAnimationFrame(frame);
   }
-
-  function start() {
-    if (running) return;
-    running = true;
-    lastT = 0;
-    requestAnimationFrame(frame);
-  }
+  function start() { if (running) return; running = true; lastT = 0; requestAnimationFrame(frame); }
   function stop() { running = false; }
+  new IntersectionObserver(([entry]) => { entry.isIntersecting ? start() : stop(); }).observe(artStage);
 
-  // Only animate while the gallery is on screen.
-  new IntersectionObserver(([entry]) => {
-    entry.isIntersecting ? start() : stop();
-  }).observe(artStage);
+  const rowOf = el => Number(el?.closest?.('.art-item')?.dataset.row ?? -1);
+  const rowAtY = clientY => {
+    const r = artStage.getBoundingClientRect();
+    return Math.min(ROWS - 1, Math.max(0, Math.floor((clientY - r.top - padY) / pitch)));
+  };
 
-  // Hover / focus slows the drift to a stop.
-  artTrack.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && e.target.closest('.art-card')) hovering = true; });
-  artTrack.addEventListener('pointerout', e => { if (e.pointerType === 'mouse' && !e.relatedTarget?.closest?.('.art-card')) hovering = false; });
-  artTrack.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) hovering = true; });
-  artTrack.addEventListener('focusout', () => { hovering = false; });
+  // Hover pauses that row.
+  artTrack.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && e.target.closest('.art-card')) hoverRow = rowOf(e.target); });
+  artTrack.addEventListener('pointerout', e => { if (e.pointerType === 'mouse' && !e.relatedTarget?.closest?.('.art-card')) hoverRow = -1; });
 
-  // Drag to scrub.
-  let dragStartX = 0, dragStartOffset = 0;
+  // Keyboard focus: spin the focused picture to the front of its row.
+  artTrack.addEventListener('focusin', e => {
+    if (!e.target.matches(':focus-visible')) return;
+    const r = rowOf(e.target), row = rows[r];
+    const slot = row?.slots.find(sl => sl.el.contains(e.target));
+    if (!slot) return;
+    const off = wrap(slot.s + row.offset + row.C / 2, row.C) - row.C / 2;
+    row.target = row.offset - off;
+    row.vel = 0;
+    hoverRow = r;
+  });
+  artTrack.addEventListener('focusout', () => { hoverRow = -1; });
+
+  // Wheel / trackpad: every row speeds along its own direction (scroll back reverses them).
+  artStage.addEventListener('wheel', e => {
+    e.preventDefault();
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    const px = e.deltaMode === 1 ? d * 32 : d;
+    rows.forEach(row => {
+      row.target = null;
+      row.vel = Math.max(-2400, Math.min(2400, row.vel + row.dir * px * 4));
+    });
+    if (!running) { rows.forEach(row => { row.offset += row.dir * px; }); render(); }
+  }, { passive: false });
+
+  // Drag / swipe: the row under the pointer follows it, then glides on.
+  let startX = 0, lastX = 0, lastMoveT = 0, pressRow = -1;
   artStage.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
-    dragging = true;
+    pressRow = rowAtY(e.clientY);
     artDragMoved = false;
-    dragStartX = e.clientX;
-    dragStartOffset = offset;
+    startX = lastX = e.clientX; lastMoveT = performance.now();
   });
   window.addEventListener('pointermove', e => {
-    if (!dragging) return;
-    const dx = e.clientX - dragStartX;
-    if (Math.abs(dx) > 5 && !artDragMoved) {
-      artDragMoved = true;
+    if (pressRow < 0) return;
+    if (!artDragMoved && Math.abs(e.clientX - startX) > 5) {
+      artDragMoved = true; dragRow = pressRow;
+      rows[dragRow].target = null;
       artStage.classList.add('dragging');
     }
-    if (artDragMoved) {
-      offset = dragStartOffset - dx;
-      if (!running) render();
-    }
+    if (!artDragMoved) return;
+    const row = rows[dragRow], now = performance.now(), dx = e.clientX - lastX;
+    row.offset += dx;
+    row.vel = dx / Math.max(0.016, (now - lastMoveT) / 1000) * 0.8;
+    lastX = e.clientX; lastMoveT = now;
+    if (!running) render();
   });
   const endDrag = () => {
-    if (!dragging) return;
-    dragging = false;
+    if (pressRow < 0) return;
+    if (dragRow >= 0 && performance.now() - lastMoveT > 120) rows[dragRow].vel = 0;   // held still: no fling
+    pressRow = dragRow = -1;
     artStage.classList.remove('dragging');
-    // Let the click handler see artDragMoved, then reset it.
-    setTimeout(() => { artDragMoved = false; }, 0);
+    setTimeout(() => { artDragMoved = false; }, 0);   // let the click handler see it first
   };
   window.addEventListener('pointerup', endDrag);
   window.addEventListener('pointercancel', endDrag);
 
-  // Horizontal wheel / trackpad swipe nudges the row; vertical scroll still scrolls the page.
-  artStage.addEventListener('wheel', e => {
-    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-      e.preventDefault();
-      offset += e.deltaX;
-      if (!running) render();
-    }
-  }, { passive: false });
+  // Card widths come from each picture's shape, so re-lay out as pictures load.
+  let relayoutQueued = false;
+  const relayout = () => {
+    if (relayoutQueued) return;
+    relayoutQueued = true;
+    requestAnimationFrame(() => { relayoutQueued = false; layout(); render(); });
+  };
+  originals.forEach(item => {
+    const img = item.querySelector('img');
+    if (!img.complete) img.addEventListener('load', relayout, { once: true });
+  });
 
   layout();
   render();
-  window.addEventListener('resize', () => { layout(); render(); });
+  window.addEventListener('resize', relayout);
 }
 
 /* ===============================
-   GALLERY LIGHTBOX
+   LIGHTBOX (zoom an image)
+   A <dialog> so it can open on top of an artwork page (both live in the top layer).
 ================================ */
 const lightbox = document.getElementById('gallery-lightbox');
 const lightboxImg = document.getElementById('gallery-lightbox-img');
@@ -257,39 +291,38 @@ function updateLightboxArrows() {
   lightboxNext.hidden = lightboxIndex >= lightboxImages.length - 1;
 }
 
-function openLightbox(src) {
-  const allImgs = Array.from(document.querySelectorAll('.art-card img'));
-  lightboxImages = allImgs.map(img => img.src);
-  lightboxIndex = lightboxImages.indexOf(src);
-  if (lightboxIndex === -1) lightboxIndex = 0;
-  lightboxImg.src = src;
-  updateLightboxArrows();
+// images: [{ src, alt }]; starts at `index`.
+function openLightbox(images, index = 0) {
+  lightboxImages = images;
+  lightboxIndex = index;
+  showLightboxImage();
+  if (!lightbox.open) lightbox.showModal();
   requestAnimationFrame(() => lightbox.classList.add('visible'));
 }
 
+function showLightboxImage() {
+  const { src, alt } = lightboxImages[lightboxIndex];
+  lightbox.classList.remove('zoomed');
+  lightboxImg.src = src;
+  lightboxImg.alt = alt || '';
+  updateLightboxArrows();
+}
+
 function closeLightbox() {
+  if (!lightbox.open) return;
   lightbox.classList.remove('visible', 'zoomed');
-  lightbox.addEventListener('transitionend', () => {
+  setTimeout(() => {
+    lightbox.close();
     lightboxImg.src = '';
-  }, { once: true });
+  }, 300);   // matches the CSS fade
 }
 
 function lightboxNav(dir) {
   const next = lightboxIndex + dir;
   if (next < 0 || next >= lightboxImages.length) return;
   lightboxIndex = next;
-  lightbox.classList.remove('zoomed');
-  lightboxImg.src = lightboxImages[lightboxIndex];
-  updateLightboxArrows();
+  showLightboxImage();
 }
-
-document.querySelectorAll('.art-card').forEach(card => {
-  const img = card.querySelector('img');
-  card.addEventListener('click', () => {
-    if (artDragMoved) return;
-    openLightbox(img.src);
-  });
-});
 
 lightboxPrev.addEventListener('click', (e) => { e.stopPropagation(); lightboxNav(-1); });
 lightboxNext.addEventListener('click', (e) => { e.stopPropagation(); lightboxNav(1); });
@@ -308,9 +341,11 @@ document.getElementById('lightbox-close').addEventListener('click', (e) => {
   closeLightbox();
 });
 
+// Escape: fade out instead of the dialog's instant close.
+lightbox.addEventListener('cancel', e => { e.preventDefault(); closeLightbox(); });
+
 document.addEventListener('keydown', e => {
-  if (!lightbox.classList.contains('visible')) return;
-  if (e.key === 'Escape') closeLightbox();
+  if (!lightbox.open) return;
   if (e.key === 'ArrowLeft') lightboxNav(-1);
   if (e.key === 'ArrowRight') lightboxNav(1);
 });
@@ -407,6 +442,149 @@ document.querySelectorAll('dialog.site-modal').forEach(modal => {
   // Click on the dimmed backdrop (outside the panel) closes it.
   modal.addEventListener('click', e => { if (e.target === modal) closeModal(modal); });
 });
+
+/* ===============================
+   ARTWORK PAGES
+   One shared dialog (#art-modal) rendered from src/gallery-data.js.
+   Each piece has its own URL (#art/<slug>): shareable, and Back closes it.
+================================ */
+const artModal = document.getElementById('art-modal');
+const artPage = document.getElementById('art-page');
+const ART_HASH = '#art/';
+let currentArt = -1;
+let artHashPushed = false;   // true when we added the #art/ history entry (so Back can undo it)
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+// An image that opens the lightbox (with every image on this page) when clicked.
+function zoomableFigure(src, alt, caption, className) {
+  const fig = el('figure', className);
+  const btn = el('button', 'art-zoom');
+  btn.type = 'button';
+  btn.setAttribute('aria-label', `Enlarge image${alt ? ': ' + alt : ''}`);
+  const img = el('img');
+  img.src = src;
+  img.alt = alt || '';
+  btn.append(img);
+  fig.append(btn);
+  if (caption) fig.append(el('figcaption', 'art-caption', caption));
+  return fig;
+}
+
+function renderArtwork(index) {
+  const art = artworks[index];
+  currentArt = index;
+  artPage.replaceChildren();
+
+  const head = el('header', 'art-page-head');
+  head.append(el('p', 'art-page-kicker', `ART GALLERY · ${String(index + 1).padStart(2, '0')} / ${String(artworks.length).padStart(2, '0')}`));
+  const title = el('h2', 'art-page-title', art.title);
+  title.id = 'art-page-title';
+  head.append(title);
+  if (art.tags?.length) {
+    const tags = el('ul', 'art-page-tags');
+    art.tags.forEach(t => tags.append(el('li', null, t)));
+    head.append(tags);
+  }
+  artPage.append(head);
+
+  artPage.append(zoomableFigure(art.image, art.alt, null, 'art-page-hero'));
+
+  if (art.description?.length) {
+    const body = el('div', 'art-page-body');
+    art.description.forEach(p => body.append(el('p', null, p)));
+    artPage.append(body);
+  }
+
+  if (art.sections?.length) {
+    const sections = el('div', 'art-page-sections');
+    art.sections.forEach(sec => {
+      if (sec.type === 'heading') sections.append(el('h3', 'art-section-heading', sec.text));
+      else if (sec.type === 'text') sections.append(el('p', 'art-section-text', sec.text));
+      else if (sec.type === 'image') sections.append(zoomableFigure(sec.src, sec.alt, sec.caption, 'art-section-image'));
+      else if (sec.type === 'images') {
+        const grid = el('div', 'art-section-grid');
+        sec.items.forEach(it => grid.append(zoomableFigure(it.src, it.alt, it.caption, 'art-section-image')));
+        sections.append(grid);
+      }
+    });
+    artPage.append(sections);
+  }
+
+  // Previous / next (wraps around).
+  const nav = el('nav', 'art-page-nav');
+  nav.setAttribute('aria-label', 'More artwork');
+  [[-1, 'PREV'], [1, 'NEXT']].forEach(([dir, label]) => {
+    const target = artworks[(index + dir + artworks.length) % artworks.length];
+    const btn = el('button', `art-page-step art-page-step--${dir < 0 ? 'prev' : 'next'}`);
+    btn.type = 'button';
+    btn.append(el('span', 'art-page-step-label', dir < 0 ? `< ${label}` : `${label} >`), el('span', 'art-page-step-title', target.title));
+    btn.addEventListener('click', () => stepArtwork(dir));
+    nav.append(btn);
+  });
+  artPage.append(nav);
+
+  // Every zoomable image on the page, in order, for lightbox prev/next.
+  const zooms = Array.from(artPage.querySelectorAll('.art-zoom img'));
+  const images = zooms.map(img => ({ src: img.getAttribute('src'), alt: img.alt }));
+  zooms.forEach((img, i) => img.parentElement.addEventListener('click', () => openLightbox(images, i)));
+
+  artModal.querySelector('.site-modal-panel').scrollTop = 0;
+}
+
+function openArtwork(slug, { updateUrl = true } = {}) {
+  const index = artworks.findIndex(a => a.slug === slug);
+  if (index === -1) return;
+  renderArtwork(index);
+  if (!artModal.open) openModal(artModal);
+  if (updateUrl && location.hash !== ART_HASH + slug) {
+    history.pushState({ art: slug }, '', ART_HASH + slug);
+    artHashPushed = true;
+  }
+}
+
+function stepArtwork(dir) {
+  const index = (currentArt + dir + artworks.length) % artworks.length;
+  renderArtwork(index);
+  // Stepping replaces the URL rather than stacking history entries, so one Back still closes the page.
+  history.replaceState({ art: artworks[index].slug }, '', ART_HASH + artworks[index].slug);
+}
+
+function slugFromHash() {
+  return location.hash.startsWith(ART_HASH) ? decodeURIComponent(location.hash.slice(ART_HASH.length)) : null;
+}
+
+if (artModal && artPage) {
+  // Closing the page by any route (×, Escape, backdrop, opening Shop/About) clears its URL.
+  artModal.addEventListener('close', () => {
+    if (!slugFromHash()) return;
+    if (artHashPushed) { artHashPushed = false; history.back(); }
+    else history.replaceState(null, '', location.pathname + location.search);
+  });
+
+  // Back/forward buttons.
+  window.addEventListener('popstate', () => {
+    const slug = slugFromHash();
+    if (slug) openArtwork(slug, { updateUrl: false });
+    else { artHashPushed = false; if (artModal.open) closeModal(artModal); }
+  });
+
+  // Arrow keys step between pieces (the lightbox handles them itself when it's open).
+  document.addEventListener('keydown', e => {
+    if (!artModal.open || lightbox.open || artModal.dataset.closing) return;
+    if (e.key === 'ArrowLeft') stepArtwork(-1);
+    if (e.key === 'ArrowRight') stepArtwork(1);
+  });
+
+  // Arriving on a shared link opens that piece.
+  const initial = slugFromHash();
+  if (initial) openArtwork(initial, { updateUrl: false });
+}
 
 /* ===============================
    SHOP CUSTOM SCROLLBARS
@@ -739,7 +917,7 @@ if (spaceidCard) {
 }
 
 /* ===============================
-   PALETTE TOGGLE (cyan / beige)
+   PALETTE TOGGLE (cold / warm — stored internally as cyan / beige)
    Theme lives on <html data-theme>; the inline script in <head> restores it before paint.
 ================================ */
 const themeToggle = document.getElementById('theme-toggle');
