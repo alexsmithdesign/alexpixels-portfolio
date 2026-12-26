@@ -43,6 +43,7 @@
   <!-- Side Panel Navigation -->
   <aside class="side-panel" id="side-panel" aria-label="Site navigation">
     <div class="side-panel-inner">
+      <div class="side-header">
       <a href="#gallery" class="side-logo" aria-label="Alex Pixels — back to top">
         <img src="/assets/logo-alexpixels.svg" alt="Alex Pixels">
       </a>
@@ -65,6 +66,7 @@
           </a>
         </div>
       </div>
+      </div>
 
       <nav class="side-nav" aria-label="Main">
         <section class="side-block side-about" aria-labelledby="side-about-text">
@@ -76,33 +78,52 @@
           <div class="side-block-head">
             <h2 class="side-block-title" id="side-shop-title">SHOP</h2>
           </div>
-          <ul class="shop-previews">
+          <ul class="shop-previews shop-cats">
             <li>
-              <a class="shop-preview" href="https://alexpixels.itch.io/enemy-pack-pixel-champions" target="_blank" rel="noopener noreferrer" aria-label="Side View Enemy Pack on itch.io (opens in a new tab)">
-                <span class="shop-preview-thumb"><img src="/assets/enemy-cover.png" alt="" loading="lazy"></span>
-                <span class="shop-preview-name">Side View Enemy Pack</span>
-              </a>
-            </li>
-            <li>
-              <a class="shop-preview" href="https://alexpixels.itch.io/pixel-champions" target="_blank" rel="noopener noreferrer" aria-label="Character Sprite Pack (free) on itch.io (opens in a new tab)">
+              <button type="button" class="shop-preview shop-cat" data-shop-cat="characters" aria-expanded="false" aria-controls="shop-flyout">
                 <span class="shop-preview-thumb"><img src="/assets/coverimage-pc1.png" alt="" loading="lazy"></span>
-                <span class="shop-preview-name">Character Sprite Pack<span class="shop-preview-tag">FREE</span></span>
-              </a>
+                <span class="shop-preview-name">Character Assets<span class="shop-cat-count"></span></span>
+                <span class="shop-cat-arrow" aria-hidden="true">&gt;</span>
+              </button>
             </li>
             <li>
-              <a class="shop-preview" href="https://alexpixels.itch.io/iron-airship" target="_blank" rel="noopener noreferrer" aria-label="Iron Airship Tileset on itch.io (opens in a new tab)">
+              <button type="button" class="shop-preview shop-cat" data-shop-cat="enemies" aria-expanded="false" aria-controls="shop-flyout">
+                <span class="shop-preview-thumb"><img src="/assets/enemy-cover.png" alt="" loading="lazy"></span>
+                <span class="shop-preview-name">Enemies Assets<span class="shop-cat-count"></span></span>
+                <span class="shop-cat-arrow" aria-hidden="true">&gt;</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="shop-preview shop-cat" data-shop-cat="tilesets" aria-expanded="false" aria-controls="shop-flyout">
                 <span class="shop-preview-thumb"><img src="/assets/CoverImage-Airship.png" alt="" loading="lazy"></span>
-                <span class="shop-preview-name">Iron Airship Tileset</span>
-              </a>
+                <span class="shop-preview-name">Tileset Assets<span class="shop-cat-count"></span></span>
+                <span class="shop-cat-arrow" aria-hidden="true">&gt;</span>
+              </button>
             </li>
             <li>
-              <a class="shop-preview" href="https://alexpixels.itch.io/world-map-tileset" target="_blank" rel="noopener noreferrer" aria-label="World Map Tileset on itch.io (opens in a new tab)">
-                <span class="shop-preview-thumb"><img src="/assets/coverimage-WorldMap.png" alt="" loading="lazy"></span>
-                <span class="shop-preview-name">World Map Tileset</span>
-              </a>
+              <button type="button" class="shop-preview shop-cat" data-shop-cat="other" aria-expanded="false" aria-controls="shop-flyout">
+                <span class="shop-preview-thumb"><img src="/assets/coverimage-pixel-icons.png" alt="" loading="lazy"></span>
+                <span class="shop-preview-name">Other Assets<span class="shop-cat-count"></span></span>
+                <span class="shop-cat-arrow" aria-hidden="true">&gt;</span>
+              </button>
             </li>
           </ul>
-          <a href="#shop" class="side-more" data-open-modal="shop">VIEW ALL ASSETS <span aria-hidden="true">&gt;</span></a>
+          <!-- Slides out from under the nav border; filled from src/shop-data.js. "View all" shows every category. -->
+          <div class="shop-flyout" id="shop-flyout" role="region" aria-labelledby="shop-flyout-title">
+            <div class="shop-flyout-inner">
+              <div class="shop-flyout-head">
+                <div>
+                  <h3 class="shop-flyout-title" id="shop-flyout-title" tabindex="-1"></h3>
+                  <p class="shop-flyout-count"></p>
+                </div>
+                <button type="button" class="shop-flyout-close" aria-label="Close shop list"><span class="close-icon" aria-hidden="true"></span></button>
+              </div>
+              <div class="shop-flyout-body"></div>
+            </div>
+            <div class="nav-border nav-border--cyan" aria-hidden="true"></div>
+            <div class="nav-border nav-border--beige" aria-hidden="true"></div>
+          </div>
+          <button type="button" class="side-more shop-all" data-shop-cat="all" aria-expanded="false" aria-controls="shop-flyout">VIEW ALL ASSETS <span aria-hidden="true">&gt;</span></button>
         </section>
       </nav>
 
@@ -145,111 +166,6 @@
   </div>
 
   <!-- Shop Modal -->
-  <dialog id="shop-modal" class="site-modal shop-modal" aria-labelledby="shop-modal-title">
-    <div class="site-modal-panel">
-      <button type="button" class="site-modal-close" data-close-modal aria-label="Close shop"><span class="close-icon" aria-hidden="true"></span></button>
-      <h2 class="section-title site-modal-title" id="shop-modal-title">SHOP</h2>
-      <div class="shop-category">
-        <h3 class="shop-category-title">CHARACTER ASSETS</h3>
-        <div class="shop-items-scroll">
-          <div class="shop-item-card">
-            <a href="https://alexpixels.itch.io/enemy-pack-pixel-champions" target="_blank" rel="noopener noreferrer">
-              <img src="/assets/enemy-cover.png" alt="Side View Enemy Pack">
-              <span class="shop-item-link">Get Now ></span>
-            </a>
-          </div>
-          <div class="shop-item-card">
-            <a href="https://alexpixels.itch.io/pixel-champions" target="_blank" rel="noopener noreferrer">
-              <img src="/assets/coverimage-pc1.png" alt="Character Sprite Pack">
-              <span class="shop-item-link">Get Free ></span>
-            </a>
-          </div>
-          <div class="shop-item-card">
-            <a href="https://alexpixels.itch.io/pixel-champions-npcs-props" target="_blank" rel="noopener noreferrer">
-              <img src="/assets/coverimage-npc.png" alt="NPCs & Props">
-              <span class="shop-item-link">Get Now ></span>
-            </a>
-          </div>
-          <div class="shop-item-card">
-            <a href="https://alexpixels.itch.io/pixel-champions-ii-side-view" target="_blank" rel="noopener noreferrer">
-              <img src="/assets/coverimage-PC2.png" alt="Side View Battle Sprites">
-              <span class="shop-item-link">Get Now ></span>
-            </a>
-          </div>
-          <div class="shop-item-card">
-            <a href="https://alexpixels.itch.io/pixelchampionsii-overworld" target="_blank" rel="noopener noreferrer">
-              <img src="/assets/coverimage-pc2-topviewpack.png" alt="Top View Pack">
-              <span class="shop-item-link">Get Now ></span>
-            </a>
-          </div>
-          <div class="shop-item-card">
-            <a href="https://alexpixels.itch.io/pixelchampionsii-facepack" target="_blank" rel="noopener noreferrer">
-              <img src="/assets/coverimage-pc2-facepack.png" alt="Face Pack">
-              <span class="shop-item-link">Get Now ></span>
-            </a>
-          </div>
-        </div>
-        <div class="shop-scrollbar">
-          <div class="shop-scrollbar__track">
-            <div class="shop-scrollbar__thumb"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="shop-category">
-        <h3 class="shop-category-title">TILESET ASSETS</h3>
-        <div class="shop-items-scroll">
-          <div class="shop-item-card">
-            <a href="https://alexpixels.itch.io/iron-airship" target="_blank" rel="noopener noreferrer">
-              <img src="/assets/CoverImage-Airship.png" alt="Iron Airship Tileset">
-              <span class="shop-item-link">Get Now ></span>
-            </a>
-          </div>
-          <div class="shop-item-card">
-            <a href="https://alexpixels.itch.io/castle-tileset" target="_blank" rel="noopener noreferrer">
-              <img src="/assets/CoverImage-Castle.png" alt="Ivory Castle Tileset">
-              <span class="shop-item-link">Get Now ></span>
-            </a>
-          </div>
-          <div class="shop-item-card">
-            <a href="https://alexpixels.itch.io/antiquity-tileset" target="_blank" rel="noopener noreferrer">
-              <img src="/assets/CoverImage-Antiquity.png" alt="Antiquity Tileset">
-              <span class="shop-item-link">Get Now ></span>
-            </a>
-          </div>
-          <div class="shop-item-card">
-            <a href="https://alexpixels.itch.io/world-map-tileset" target="_blank" rel="noopener noreferrer">
-              <img src="/assets/coverimage-WorldMap.png" alt="World Map Tileset">
-              <span class="shop-item-link">Get Now ></span>
-            </a>
-          </div>
-        </div>
-        <div class="shop-scrollbar">
-          <div class="shop-scrollbar__track">
-            <div class="shop-scrollbar__thumb"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="shop-category">
-        <h3 class="shop-category-title">OTHER ASSETS</h3>
-        <div class="shop-items-scroll">
-          <div class="shop-item-card">
-            <a href="https://alexpixels.itch.io/jrpg-pixel-icon-pack" target="_blank" rel="noopener noreferrer">
-              <img src="/assets/coverimage-pixel-icons.png" alt="JRPG Pixel Icon Pack">
-              <span class="shop-item-link">Get Now ></span>
-            </a>
-          </div>
-        </div>
-        <div class="shop-scrollbar">
-          <div class="shop-scrollbar__track">
-            <div class="shop-scrollbar__thumb"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </dialog>
-
   <!-- About Modal -->
   <dialog id="about-modal" class="site-modal" aria-labelledby="about-modal-title">
     <div class="site-modal-panel">

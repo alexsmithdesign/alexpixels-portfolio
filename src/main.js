@@ -1,5 +1,6 @@
 import './style.css';
 import { artworks } from './gallery-data.js';
+import { shopCategories } from './shop-data.js';
 
 /* ===============================
    SCROLL FADE-IN SECTIONS
@@ -360,6 +361,7 @@ const drawerQuery = window.matchMedia('(max-width: 1024px)');
 
 function setDrawer(open) {
   if (!sidePanel) return;
+  if (!open) closeShopFlyout();
   sidePanel.classList.toggle('open', open);
   sideScrim.classList.toggle('visible', open);
   sideToggle.setAttribute('aria-expanded', String(open));
@@ -386,8 +388,139 @@ if (sidePanel && sideToggle && sideScrim) {
 }
 
 /* ===============================
-   SITE MODALS (Shop, About)
-   Links/buttons with data-open-modal="shop|about" open #<name>-modal.
+   SHOP FLYOUT
+   The side panel's shop categories each open a list of their items
+   (src/shop-data.js) in a panel that slides out from under the nav border;
+   "VIEW ALL ASSETS" (data-shop-cat="all") opens every category, in sections.
+   Clicking the open category again, the close button, clicking elsewhere or
+   Escape closes it. In the phone drawer it covers the drawer like a sub-page.
+================================ */
+const shopFlyout = document.getElementById('shop-flyout');
+const shopCatButtons = Array.from(document.querySelectorAll('[data-shop-cat]'));
+let openShopCat = null;
+
+const countLabel = n => `${n} ${n === 1 ? 'ITEM' : 'ITEMS'}`;
+
+function shopItemCard(item) {
+  const li = document.createElement('li');
+  const a = document.createElement('a');
+  a.className = 'shop-flyout-item';
+  a.href = item.url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.setAttribute('aria-label', `${item.name}${item.free ? ' (free)' : ''} on itch.io (opens in a new tab)`);
+  const thumb = document.createElement('span');
+  thumb.className = 'shop-flyout-thumb';
+  const img = document.createElement('img');
+  img.src = item.image;
+  img.alt = '';
+  img.loading = 'lazy';
+  thumb.append(img);
+  const meta = document.createElement('span');
+  meta.className = 'shop-flyout-meta';
+  const name = document.createElement('span');
+  name.className = 'shop-flyout-name';
+  name.textContent = item.name;
+  const cta = document.createElement('span');
+  cta.className = 'shop-flyout-cta';
+  cta.textContent = item.free ? 'GET FREE >' : 'GET NOW >';
+  meta.append(name, cta);
+  a.append(thumb, meta);
+  li.append(a);
+  return li;
+}
+
+function shopItemList(items) {
+  const ul = document.createElement('ul');
+  ul.className = 'shop-flyout-list';
+  ul.append(...items.map(shopItemCard));
+  return ul;
+}
+
+// id: a category id, or 'all' for every category in its own section.
+function renderShopFlyout(id) {
+  const all = id === 'all';
+  const cats = all ? shopCategories : shopCategories.filter(c => c.id === id);
+  const total = cats.reduce((n, c) => n + c.items.length, 0);
+  shopFlyout.querySelector('.shop-flyout-title').textContent = all ? 'ALL ASSETS' : cats[0].title;
+  shopFlyout.querySelector('.shop-flyout-count').textContent = countLabel(total);
+  const body = shopFlyout.querySelector('.shop-flyout-body');
+  if (all) {
+    body.replaceChildren(...cats.map(cat => {
+      const section = document.createElement('section');
+      section.className = 'shop-flyout-section';
+      const h = document.createElement('h4');
+      h.className = 'shop-flyout-subtitle';
+      h.textContent = cat.title;
+      const count = document.createElement('span');
+      count.className = 'shop-flyout-subcount';
+      count.textContent = countLabel(cat.items.length);
+      h.append(count);
+      section.append(h, shopItemList(cat.items));
+      return section;
+    }));
+  } else {
+    body.replaceChildren(shopItemList(cats[0].items));
+  }
+  shopFlyout.querySelector('.shop-flyout-inner').scrollTop = 0;
+}
+
+function openShopFlyout(id, focusIt) {
+  if (!shopFlyout || (id !== 'all' && !shopCategories.some(c => c.id === id))) return;
+  const swapping = openShopCat !== null;
+  renderShopFlyout(id);
+  openShopCat = id;
+  shopFlyout.classList.add('open');
+  shopCatButtons.forEach(b => b.setAttribute('aria-expanded', String(b.dataset.shopCat === id)));
+  if (swapping && !reduceMotionMQ.matches) {
+    shopFlyout.querySelector('.shop-flyout-inner').animate(
+      [{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 260, easing: 'ease-out' });
+  }
+  if (focusIt) shopFlyout.querySelector('.shop-flyout-title').focus({ preventScroll: true });
+}
+
+function closeShopFlyout(returnFocus) {
+  if (!openShopCat || !shopFlyout) return;
+  const btn = shopCatButtons.find(b => b.dataset.shopCat === openShopCat);
+  openShopCat = null;
+  shopFlyout.classList.remove('open');
+  shopCatButtons.forEach(b => b.setAttribute('aria-expanded', 'false'));
+  if (returnFocus) btn?.focus({ preventScroll: true });
+}
+
+const reduceMotionMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+if (shopFlyout) {
+  shopCatButtons.forEach(btn => {
+    const cat = shopCategories.find(c => c.id === btn.dataset.shopCat);
+    const count = btn.querySelector('.shop-cat-count');
+    if (cat && count) count.textContent = countLabel(cat.items.length);
+    btn.addEventListener('click', e => {
+      if (openShopCat === btn.dataset.shopCat) closeShopFlyout();
+      else openShopFlyout(btn.dataset.shopCat, e.detail === 0);   // detail 0: keyboard, so move focus into the list
+    });
+  });
+  shopFlyout.querySelector('.shop-flyout-close').addEventListener('click', () => closeShopFlyout(true));
+  // Clicking anywhere else closes it.
+  document.addEventListener('pointerdown', e => {
+    if (!openShopCat) return;
+    if (shopFlyout.contains(e.target) || e.target.closest('[data-shop-cat]')) return;
+    closeShopFlyout();
+  });
+  // Escape closes it first (before the phone drawer's own Escape).
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !openShopCat || document.querySelector('dialog[open]')) return;
+    e.stopImmediatePropagation();
+    closeShopFlyout(true);
+  }, true);
+  // Opening the About modal closes it.
+  document.querySelectorAll('[data-open-modal]').forEach(el => el.addEventListener('click', () => closeShopFlyout()));
+}
+
+/* ===============================
+   SITE MODALS (About, artwork pages)
+   Links/buttons with data-open-modal="about" open #<name>-modal.
 ================================ */
 const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const hud = document.getElementById('hud');
@@ -405,8 +538,6 @@ function openModal(modal) {
   document.documentElement.classList.add('modal-open');
   // Two frames: let the parked (off-corner) state paint before animating in.
   requestAnimationFrame(() => requestAnimationFrame(() => modal.classList.add('hud-in')));
-  // Elements measured while hidden (shop scrollbars) need a re-measure.
-  window.dispatchEvent(new Event('resize'));
 }
 
 function closeModal(modal, instant = false) {
@@ -560,7 +691,7 @@ function slugFromHash() {
 }
 
 if (artModal && artPage) {
-  // Closing the page by any route (×, Escape, backdrop, opening Shop/About) clears its URL.
+  // Closing the page by any route (×, Escape, backdrop, opening About) clears its URL.
   artModal.addEventListener('close', () => {
     if (!slugFromHash()) return;
     if (artHashPushed) { artHashPushed = false; history.back(); }
@@ -587,105 +718,6 @@ if (artModal && artPage) {
 }
 
 /* ===============================
-   SHOP CUSTOM SCROLLBARS
-================================ */
-document.querySelectorAll('.shop-category').forEach(category => {
-  const scrollContainer = category.querySelector('.shop-items-scroll');
-  const scrollbar = category.querySelector('.shop-scrollbar');
-  if (!scrollContainer || !scrollbar) return;
-
-  const track = scrollbar.querySelector('.shop-scrollbar__track');
-  const thumb = scrollbar.querySelector('.shop-scrollbar__thumb');
-
-  function getScrollRatio() {
-    const max = scrollContainer.scrollWidth - scrollContainer.clientWidth;
-    return max > 0 ? scrollContainer.scrollLeft / max : 0;
-  }
-
-  function updateThumb() {
-    const max = scrollContainer.scrollWidth - scrollContainer.clientWidth;
-    if (max <= 0) {
-      scrollbar.classList.add('hidden');
-      return;
-    }
-    scrollbar.classList.remove('hidden');
-    const pct = getScrollRatio() * 100;
-    thumb.style.left = pct + '%';
-  }
-
-  scrollContainer.addEventListener('scroll', () => {
-    if (!isDragging) updateThumb();
-  });
-
-  let isDragging = false;
-  let dragStartX = 0;
-  let dragStartScroll = 0;
-
-  thumb.addEventListener('mousedown', e => {
-    e.preventDefault();
-    isDragging = true;
-    dragStartX = e.clientX;
-    dragStartScroll = scrollContainer.scrollLeft;
-    thumb.style.transition = 'none';
-    document.body.style.userSelect = 'none';
-  });
-
-  document.addEventListener('mousemove', e => {
-    if (!isDragging) return;
-    const trackWidth = track.getBoundingClientRect().width;
-    const maxScroll = scrollContainer.scrollWidth - scrollContainer.clientWidth;
-    const dx = e.clientX - dragStartX;
-    const scrollDelta = (dx / trackWidth) * maxScroll;
-    scrollContainer.scrollLeft = dragStartScroll + scrollDelta;
-    const pct = (scrollContainer.scrollLeft / maxScroll) * 100;
-    thumb.style.left = pct + '%';
-  });
-
-  document.addEventListener('mouseup', () => {
-    if (!isDragging) return;
-    isDragging = false;
-    thumb.style.transition = '';
-    document.body.style.userSelect = '';
-  });
-
-  thumb.addEventListener('touchstart', e => {
-    isDragging = true;
-    dragStartX = e.touches[0].clientX;
-    dragStartScroll = scrollContainer.scrollLeft;
-    thumb.style.transition = 'none';
-  }, { passive: true });
-
-  document.addEventListener('touchmove', e => {
-    if (!isDragging) return;
-    const trackWidth = track.getBoundingClientRect().width;
-    const maxScroll = scrollContainer.scrollWidth - scrollContainer.clientWidth;
-    const dx = e.touches[0].clientX - dragStartX;
-    const scrollDelta = (dx / trackWidth) * maxScroll;
-    scrollContainer.scrollLeft = dragStartScroll + scrollDelta;
-    const pct = (scrollContainer.scrollLeft / maxScroll) * 100;
-    thumb.style.left = pct + '%';
-  }, { passive: true });
-
-  document.addEventListener('touchend', () => {
-    if (!isDragging) return;
-    isDragging = false;
-    thumb.style.transition = '';
-  });
-
-  track.addEventListener('click', e => {
-    if (e.target === thumb) return;
-    const rect = track.getBoundingClientRect();
-    const clickPct = (e.clientX - rect.left) / rect.width;
-    const maxScroll = scrollContainer.scrollWidth - scrollContainer.clientWidth;
-    scrollContainer.scrollLeft = clickPct * maxScroll;
-    updateThumb();
-  });
-
-  updateThumb();
-  window.addEventListener('resize', updateThumb);
-});
-
-/* ===============================
    SMOOTH SCROLL
 ================================ */
 document.querySelectorAll('a[href^="#"]:not([data-open-modal])').forEach(anchor => {
@@ -707,7 +739,7 @@ document.querySelectorAll('.email-icon-btn').forEach(btn => {
     const tooltip = btn.querySelector('.email-tooltip');
     clearTimeout(timeout1);
     clearTimeout(timeout2);
-    navigator.clipboard.writeText('design.alexsmith@gmail.com');
+    navigator.clipboard?.writeText('design.alexsmith@gmail.com').catch(() => {});   // (blocked clipboard: the tooltip still shows the address)
     tooltip.classList.remove('fade-out');
     tooltip.classList.add('visible');
     timeout1 = setTimeout(() => {

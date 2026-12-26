@@ -309,6 +309,13 @@ body {
   bottom: 0;
   width: var(--panel-w);
   z-index: 1000;
+  background: var(--panel-bg);
+}
+
+.side-panel-inner {
+  /* Not positioned on purpose: it scrolls, so as a containing block it would clip the shop flyout.
+     Unpositioned, it still paints above the flyout (z-index -1) in the panel's stacking context. */
+  height: 100%;
   /* A subtle accent tint on the left fading to --panel-bg at the right edge, which must match
      the fill in nav-border.svg so panel + border read as one piece. */
   background:
@@ -317,15 +324,11 @@ body {
       rgba(var(--panel-tint-rgb), 0.05) 45%,
       rgba(var(--panel-tint-rgb), 0) 100%),
     var(--panel-bg);
-}
-
-.side-panel-inner {
-  height: 100%;
   box-shadow: 32px 0px 312px var(--accent);   /* accent glow cast to the right; follows the theme */
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  padding: 36px 32px 32px;
+  gap: 8px;
+  padding: 8px 16px 16px;
   overflow-y: auto;
 }
 
@@ -348,14 +351,21 @@ body {
   clip-path: inset(0 -120px 0 0);
 }
 
+/* Logo and social icons share one row at the top of the panel. */
+.side-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .side-logo {
   display: inline-block;
-  align-self: flex-start;
+  flex-shrink: 0;
 }
 
 .side-logo img {
   display: block;
-  height: 96px;
+  height: 72px;
   filter: var(--art-filter) drop-shadow(0 0 18px rgba(var(--accent-rgb), 0.35));
   transition: filter 0.3s ease;
 }
@@ -370,12 +380,34 @@ body {
 
 .side-social .social-icons-row {
   justify-content: flex-start;
-  margin-left: -10px;
 }
 
 .side-social .social-icon {
-  width: 80px;
-  height: 50px;
+  width: 68px;
+  height: 43px;
+}
+
+/* The phone drawer is narrower than 320px: shrink the logo and icons so the row still fits. */
+@media (max-width: 1024px) {
+  .side-logo img {
+    height: 56px;
+  }
+
+  .side-social .social-icon {
+    width: 56px;
+    height: 35px;
+  }
+
+  .side-social .twitter-image,
+  .side-social .linkedin-image {
+    width: 17px;
+    height: 17px;
+  }
+
+  .side-social .email-image {
+    width: 17px;
+    height: 14px;
+  }
 }
 
 .side-nav {
@@ -439,6 +471,18 @@ body {
 .side-more:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
+}
+
+/* "VIEW ALL ASSETS" is a button (opens the shop flyout): drop the button chrome. */
+button.side-more {
+  background: none;
+  border: 0;
+  padding: 2px 0 0;
+  cursor: pointer;
+}
+
+.shop-all[aria-expanded="true"] span {
+  transform: translateX(4px);
 }
 
 .side-block-head {
@@ -505,15 +549,6 @@ body {
   color: var(--text);
 }
 
-.shop-preview-tag {
-  display: block;
-  margin-top: 3px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  color: var(--accent);
-}
-
 /* No border/box-shadow (clip-path would cut a shadow off): hover is an accent tint. */
 .shop-preview:hover,
 .shop-preview:focus-visible {
@@ -527,9 +562,263 @@ body {
 }
 
 /* Short screens: keep the panel from scrolling by showing one row of previews. */
+/* Shop categories: same rows as the previews, as buttons that open the flyout. */
+.shop-cat {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.shop-cat-count {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.shop-cat-arrow {
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.35);
+  transition: transform 0.3s ease, color 0.3s ease;
+}
+
+.shop-cat[aria-expanded="true"] {
+  background: rgba(var(--accent-rgb), 0.2);
+}
+
+.shop-cat[aria-expanded="true"] .shop-cat-arrow,
+.shop-cat:hover .shop-cat-arrow {
+  color: var(--accent);
+  transform: translateX(3px);
+}
+
 @media (max-height: 820px) {
-  .shop-previews li:nth-child(n + 3) {
-    display: none;
+  .shop-preview-thumb {
+    width: 52px;
+  }
+}
+
+/* ---- Shop flyout ----
+   A child of the side panel with z-index -1: it paints above the panel's own background but
+   beneath .side-panel-inner (its background and its glowing box-shadow) and beneath the nav
+   border. So it slides out from behind the panel, under the border, with the glow over it. */
+.shop-flyout {
+  --flyout-w: 460px;
+  --flyout-border: calc(116px * 0.6);   /* the nav border's width (see .nav-border) */
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: var(--flyout-w);
+  margin-left: -1px;
+  z-index: -1;
+  background: var(--panel-bg);   /* solid: must match the fill of its own nav border on the right */
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.5s;
+}
+
+.shop-flyout.open {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
+}
+
+/* Its right edge gets the same nav border as the panel (the .nav-border rules position it). */
+.shop-flyout .nav-border {
+  z-index: 1;
+}
+
+.shop-flyout-inner {
+  height: 100%;
+  overflow-y: auto;
+  padding: 28px 24px 24px calc(var(--flyout-border) + 20px);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--accent-rgb), 0.5) transparent;
+}
+
+.shop-flyout-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.shop-flyout-title {
+  margin: 0;
+  font-family: 'Merquise', sans-serif;
+  font-size: 18px;
+  letter-spacing: 2px;
+  color: var(--text);
+  outline: none;
+}
+
+.shop-flyout-count {
+  margin: 6px 0 0;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--accent);
+}
+
+.shop-flyout-close {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  margin: -8px -8px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.shop-flyout-close:hover .close-icon {
+  background-color: var(--accent);
+  transform: rotate(90deg);
+}
+
+.shop-flyout-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
+/* "View all": one section per category. */
+.shop-flyout-section + .shop-flyout-section {
+  margin-top: 28px;
+}
+
+.shop-flyout-subtitle {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--text);
+}
+
+.shop-flyout-subcount {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.shop-flyout-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.shop-flyout-item {
+  display: block;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.05);
+  text-decoration: none;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  transition: background 0.3s ease;
+}
+
+.shop-flyout-thumb {
+  display: block;
+  aspect-ratio: 630 / 500;
+  overflow: hidden;
+  background: #0f0f10;
+}
+
+.shop-flyout-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.shop-flyout-meta {
+  display: block;
+  padding: 10px 10px 12px;
+  font-family: 'Rajdhani', sans-serif;
+}
+
+.shop-flyout-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  line-height: 1.25;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.shop-flyout-cta {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--accent);
+}
+
+.shop-flyout-item:hover,
+.shop-flyout-item:focus-visible {
+  background: rgba(var(--accent-rgb), 0.16);
+  outline: none;
+}
+
+.shop-flyout-item:hover .shop-flyout-thumb img,
+.shop-flyout-item:focus-visible .shop-flyout-thumb img {
+  transform: scale(1.06);
+}
+
+/* Phone / tablet drawer: the flyout covers the drawer itself, like a sub-page. */
+@media (max-width: 1024px) {
+  .shop-flyout {
+    left: 0;
+    width: 100%;
+    margin-left: 0;
+    z-index: 10;
+    background: var(--panel-bg);
+    box-shadow: none;
+    transform: translateX(-24px);
+    opacity: 0;
+    transition: transform 0.35s ease, opacity 0.35s ease, visibility 0s linear 0.35s;
+  }
+
+  .shop-flyout.open {
+    transform: none;
+    opacity: 1;
+    transition: transform 0.35s ease, opacity 0.35s ease, visibility 0s;
+  }
+
+  .shop-flyout-inner {
+    padding: 20px 16px 16px;
+  }
+
+  .shop-flyout .nav-border {
+    display: none !important;   /* the phone flyout fills the drawer; the drawer keeps its own border */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-flyout,
+  .shop-flyout.open {
+    transition: none;
   }
 }
 
@@ -709,7 +998,7 @@ a.social-icon {
 
 .email-icon-btn {
   position: relative;
-  z-index: 10000;
+  z-index: 5;   /* lifts its tooltip over the panel content below; stays under the phone shop flyout */
 }
 
 .email-image {
@@ -760,6 +1049,21 @@ a.social-icon {
   border-left: 7px solid transparent;
   border-right: 7px solid transparent;
   border-top: 7px solid #E11036;
+}
+
+/* In the side panel the icons sit at the top of the screen, so the tooltip drops down instead. */
+.side-social .email-tooltip {
+  bottom: auto;
+  top: 100%;
+  margin-bottom: 0;
+  margin-top: 8px;
+}
+
+.side-social .email-tooltip-arrow {
+  bottom: auto;
+  top: -6px;
+  border-top: 0;
+  border-bottom: 7px solid #E11036;
 }
 
 .email-tooltip-address {
@@ -1046,134 +1350,6 @@ a.social-icon {
   text-transform: uppercase;
 }
 
-/* Shop (inside modal) */
-
-.shop-category {
-  margin: 0 0 60px 0;
-}
-
-.shop-category-title {
-  font-family: 'Merquise';
-  font-size: 18px;
-  font-weight: bold;
-  color: var(--text);
-  letter-spacing: 5px;
-  text-transform: uppercase;
-  margin-bottom: 20px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.shop-category-title::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.shop-items-scroll {
-  display: flex;
-  gap: 16px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  scrollbar-width: none;
-}
-
-.shop-items-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-.shop-scrollbar {
-  position: relative;
-  height: 20px;
-  margin-top: 12px;
-  display: flex;
-  align-items: center;
-}
-
-.shop-scrollbar__track {
-  position: relative;
-  width: 100%;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.15);
-  cursor: pointer;
-}
-
-.shop-scrollbar__track::before,
-.shop-scrollbar__track::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 1px;
-  height: 12px;
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.shop-scrollbar__track::before {
-  left: 0;
-}
-
-.shop-scrollbar__track::after {
-  right: 0;
-}
-
-.shop-scrollbar__thumb {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 12px 4px rgba(255, 255, 255, 0.6), 0 0 24px 8px rgba(255, 255, 255, 0.3);
-  left: 0;
-  cursor: grab;
-  transition: left 0.05s linear;
-}
-
-.shop-scrollbar__thumb:active {
-  cursor: grabbing;
-}
-
-.shop-scrollbar.hidden {
-  display: none;
-}
-
-.shop-item-card {
-  flex: 0 0 auto;
-  width: 320px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: #0f0f10;
-}
-
-.shop-item-card a {
-  text-decoration: none;
-  display: block;
-}
-
-.shop-item-card img {
-  width: 100%;
-  height: auto;
-  display: block;
-  transition: opacity 0.2s;
-}
-
-.shop-item-card a:hover img {
-  opacity: 0.85;
-}
-
-.shop-item-link {
-  display: block;
-  padding: 10px 12px;
-  font-family: 'Rajdhani', sans-serif;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text);
-  letter-spacing: 0.5px;
-}
-
 /* ===== About (inside modal) ===== */
 
 .about-top {
@@ -1345,7 +1521,7 @@ a.social-icon {
   margin: 4px 0 0 0;
 }
 
-/* ===== Site modals (Shop, About) ===== */
+/* ===== Site modals (About, artwork pages) ===== */
 
 /* HUD frames: parked off-screen beyond their corners until a modal opens. */
 .hud {
@@ -1721,29 +1897,6 @@ html.modal-open {
   .art-stage {
     height: auto;
     min-height: 320px;
-  }
-}
-
-/* ===== Shop modal ===== */
-.shop-modal .site-modal-panel {
-  --modal-col: 1200px;
-}
-
-.shop-modal .shop-category:last-child {
-  margin-bottom: 0;
-}
-
-.shop-modal .shop-category {
-  margin-bottom: 40px;
-}
-
-.shop-modal .shop-item-card {
-  width: 260px;
-}
-
-@media (max-width: 768px) {
-  .shop-modal .shop-item-card {
-    width: 220px;
   }
 }
 
