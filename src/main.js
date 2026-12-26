@@ -88,82 +88,158 @@ requestAnimationFrame(() => {
 });
 
 /* ===============================
-   GALLERY INSTANCES (multi-row)
+   ART GALLERY — FLOATING 3D DRIFT
+   Images float at different depths and drift sideways forever.
+   Work happens in screen space: each item has a screen-x that wraps
+   around a loop wider than the stage, then gets converted to a 3D
+   position, so nearer items move faster (parallax) and wrapping
+   always happens off-screen.
 ================================ */
-const galleryInstances = [];
+const artStage = document.getElementById('art-stage');
+const artTrack = document.getElementById('art-track');
+let artDragMoved = false;
 
-document.querySelectorAll('.gallery-instance').forEach(instance => {
-  const galleryEl = instance.querySelector('.gallery-images');
-  const items = Array.from(instance.querySelectorAll('.gallery-image-wrapper'));
-  const dotsContainer = instance.querySelector('.gallery-dots');
-  const btnLeft = instance.querySelector('.gallery-arrow-left');
-  const btnRight = instance.querySelector('.gallery-arrow-right');
+if (artStage && artTrack) {
+  const PERSPECTIVE = 1000;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const artItems = Array.from(artTrack.querySelectorAll('.art-item'));
 
-  if (!galleryEl || !dotsContainer || !btnLeft || !btnRight || !items.length) return;
+  // Depth layers: z (px toward the viewer), shade over the card, and vertical bands.
+  const LAYERS = [
+    { z: -700, shade: 0.55, bands: [-0.62, 0.05, 0.62, -0.25, 0.35] },
+    { z: -300, shade: 0.28, bands: [0.4, -0.45, 0.1, -0.1, 0.5] },
+    { z: 120,  shade: 0,    bands: [-0.2, 0.3, -0.35, 0.15] },
+  ];
 
-  let currentIndex = 0;
-  let visibleCount = window.innerWidth <= 768 ? 1 : 5;
+  // Small seeded random so the layout is the same on every visit.
+  let seed = 7;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-  dotsContainer.innerHTML = '';
-  items.forEach(() => {
-    const dot = document.createElement('div');
-    dot.className = 'gallery-dot';
-    dotsContainer.appendChild(dot);
+  // Deal items into layers round-robin (far, mid, near, far, ...).
+  const layerCounts = [0, 0, 0];
+  const placed = artItems.map((el, i) => {
+    const layerIdx = i % LAYERS.length;
+    const slot = layerCounts[layerIdx]++;
+    return { el, layerIdx, slot, jitterX: rand() - 0.5, jitterY: rand() - 0.5, jitterZ: (rand() - 0.5) * 120 };
   });
 
-  const dots = Array.from(dotsContainer.querySelectorAll('.gallery-dot'));
+  let stageW = 0, stageH = 0, pad = 0, loopW = 0, mobile = false;
 
-  function getMaxIndex() {
-    return Math.max(0, items.length - visibleCount);
+  function layout() {
+    stageW = artStage.clientWidth;
+    stageH = artStage.clientHeight;
+    mobile = window.innerWidth <= 768;
+    pad = mobile ? 260 : 420;            // > half the largest on-screen card width
+    loopW = stageW + pad * 2;
+
+    placed.forEach(p => {
+      const layer = LAYERS[p.layerIdx];
+      const z = (mobile ? layer.z * 0.6 : layer.z) + p.jitterZ;
+      p.scale = PERSPECTIVE / (PERSPECTIVE - z);
+      p.z = z;
+      const count = layerCounts[p.layerIdx];
+      // Evenly spaced along the loop, nudged so spacing feels organic.
+      p.baseX = ((p.slot + 0.5 + p.jitterX * 0.6) / count) * loopW + p.layerIdx * (loopW / 7);
+      const band = layer.bands[p.slot % layer.bands.length] + p.jitterY * 0.12;
+      p.y = (band * stageH * 0.42) / p.scale;
+      p.el.style.setProperty('--shade', layer.shade);
+      p.el.style.zIndex = String(p.layerIdx * 10 + p.slot);
+    });
   }
 
-  function update() {
-    const itemWidth = items[0].offsetWidth;
-    galleryEl.style.transform = `translateX(${-currentIndex * itemWidth}px)`;
+  let offset = 0;
+  let speed = 0;                 // current px/sec (eases toward target)
+  const BASE_SPEED = 28;         // screen px/sec at depth scale 1
+  let hovering = false;
+  let dragging = false;
+  let running = false;
+  let lastT = 0;
 
-    dots.forEach((dot, i) => {
-      dot.classList.remove('active');
-      if (visibleCount === 1) {
-        if (i === currentIndex) dot.classList.add('active');
-      } else {
-        if (i >= currentIndex && i < currentIndex + visibleCount) {
-          dot.classList.add('active');
-        }
-      }
-    });
+  const mod = (n, m) => ((n % m) + m) % m;
 
-    btnLeft.classList.toggle('disabled', currentIndex === 0);
-    btnRight.classList.toggle('disabled', currentIndex === getMaxIndex());
+  function render() {
+    const cx = stageW / 2;
+    for (const p of placed) {
+      const screenX = mod(p.baseX - offset * p.scale, loopW) - pad;
+      const x = (screenX - cx) / p.scale;
+      p.el.style.transform = `translate3d(${x}px, ${p.y}px, ${p.z}px)`;
+    }
   }
 
-  btnLeft.addEventListener('click', () => {
-    if (currentIndex > 0) { currentIndex--; update(); }
+  function frame(t) {
+    if (!running) return;
+    const dt = lastT ? Math.min((t - lastT) / 1000, 0.05) : 0;
+    lastT = t;
+    const target = (hovering || dragging || reduceMotion.matches) ? 0 : BASE_SPEED;
+    speed += (target - speed) * Math.min(1, dt * 3);
+    offset += speed * dt;
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    lastT = 0;
+    requestAnimationFrame(frame);
+  }
+  function stop() { running = false; }
+
+  // Only animate while the gallery is on screen.
+  new IntersectionObserver(([entry]) => {
+    entry.isIntersecting ? start() : stop();
+  }).observe(artStage);
+
+  // Hover / focus slows the drift to a stop.
+  artTrack.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && e.target.closest('.art-card')) hovering = true; });
+  artTrack.addEventListener('pointerout', e => { if (e.pointerType === 'mouse' && !e.relatedTarget?.closest?.('.art-card')) hovering = false; });
+  artTrack.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) hovering = true; });
+  artTrack.addEventListener('focusout', () => { hovering = false; });
+
+  // Drag to scrub.
+  let dragStartX = 0, dragStartOffset = 0;
+  artStage.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    dragging = true;
+    artDragMoved = false;
+    dragStartX = e.clientX;
+    dragStartOffset = offset;
   });
-
-  btnRight.addEventListener('click', () => {
-    if (currentIndex < getMaxIndex()) { currentIndex++; update(); }
+  window.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - dragStartX;
+    if (Math.abs(dx) > 5 && !artDragMoved) {
+      artDragMoved = true;
+      artStage.classList.add('dragging');
+    }
+    if (artDragMoved) {
+      offset = dragStartOffset - dx;
+      if (!running) render();
+    }
   });
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    artStage.classList.remove('dragging');
+    // Let the click handler see artDragMoved, then reset it.
+    setTimeout(() => { artDragMoved = false; }, 0);
+  };
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
 
-  dots.forEach((dot, i) => {
-    dot.addEventListener('click', () => {
-      currentIndex = Math.min(i, getMaxIndex());
-      update();
-    });
-  });
+  // Horizontal wheel / trackpad swipe nudges the row; vertical scroll still scrolls the page.
+  artStage.addEventListener('wheel', e => {
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      e.preventDefault();
+      offset += e.deltaX;
+      if (!running) render();
+    }
+  }, { passive: false });
 
-  galleryInstances.push({ update, resize() {
-    visibleCount = window.innerWidth <= 768 ? 1 : 5;
-    currentIndex = Math.min(currentIndex, getMaxIndex());
-    update();
-  }});
-
-  update();
-});
-
-window.addEventListener('resize', () => {
-  galleryInstances.forEach(g => g.resize());
-});
-
+  layout();
+  render();
+  window.addEventListener('resize', () => { layout(); render(); });
+}
 
 /* ===============================
    GALLERY LIGHTBOX
@@ -182,7 +258,7 @@ function updateLightboxArrows() {
 }
 
 function openLightbox(src) {
-  const allImgs = Array.from(document.querySelectorAll('.gallery-image-wrapper:not([data-case-study]) img'));
+  const allImgs = Array.from(document.querySelectorAll('.art-card img'));
   lightboxImages = allImgs.map(img => img.src);
   lightboxIndex = lightboxImages.indexOf(src);
   if (lightboxIndex === -1) lightboxIndex = 0;
@@ -207,9 +283,12 @@ function lightboxNav(dir) {
   updateLightboxArrows();
 }
 
-document.querySelectorAll('.gallery-image-wrapper:not([data-case-study]) img').forEach(img => {
-  img.style.cursor = 'pointer';
-  img.addEventListener('click', () => openLightbox(img.src));
+document.querySelectorAll('.art-card').forEach(card => {
+  const img = card.querySelector('img');
+  card.addEventListener('click', () => {
+    if (artDragMoved) return;
+    openLightbox(img.src);
+  });
 });
 
 lightboxPrev.addEventListener('click', (e) => { e.stopPropagation(); lightboxNav(-1); });
@@ -234,6 +313,99 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeLightbox();
   if (e.key === 'ArrowLeft') lightboxNav(-1);
   if (e.key === 'ArrowRight') lightboxNav(1);
+});
+
+/* ===============================
+   SIDE PANEL NAV
+================================ */
+const sidePanel = document.getElementById('side-panel');
+const sideToggle = document.getElementById('side-toggle');
+const sideScrim = document.getElementById('side-scrim');
+const drawerQuery = window.matchMedia('(max-width: 1024px)');
+
+function setDrawer(open) {
+  if (!sidePanel) return;
+  sidePanel.classList.toggle('open', open);
+  sideScrim.classList.toggle('visible', open);
+  sideToggle.setAttribute('aria-expanded', String(open));
+  sideToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  document.documentElement.classList.toggle('nav-open', open);
+  if (open) sidePanel.querySelector('.side-more')?.focus({ preventScroll: true });
+}
+
+if (sidePanel && sideToggle && sideScrim) {
+  sideToggle.addEventListener('click', () => setDrawer(!sidePanel.classList.contains('open')));
+  sideScrim.addEventListener('click', () => setDrawer(false));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && sidePanel.classList.contains('open')) {
+      setDrawer(false);
+      sideToggle.focus();
+    }
+  });
+  // Any link in the drawer closes it (the link's own action still runs).
+  sidePanel.querySelectorAll('a').forEach(a => {
+    a.addEventListener('click', () => { if (drawerQuery.matches) setDrawer(false); });
+  });
+  // Leaving drawer mode (e.g. rotating a tablet) resets it.
+  drawerQuery.addEventListener('change', () => setDrawer(false));
+}
+
+/* ===============================
+   SITE MODALS (Shop, About)
+   Links/buttons with data-open-modal="shop|about" open #<name>-modal.
+================================ */
+const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+const hud = document.getElementById('hud');
+const MODAL_CLOSE_MS = 480;   // matches the HUD/backdrop reverse animation in CSS
+
+function openModal(modal) {
+  if (!modal || modal.open) return;
+  // Only one modal at a time.
+  document.querySelectorAll('dialog.site-modal[open]').forEach(m => closeModal(m, true));
+  modal.classList.remove('closing', 'hud-in');
+  // The HUD has to live inside the dialog to render above its backdrop (top layer).
+  if (hud) modal.prepend(hud);
+  modal.showModal();
+  modal.querySelector('.site-modal-panel').scrollTop = 0;
+  document.documentElement.classList.add('modal-open');
+  // Two frames: let the parked (off-corner) state paint before animating in.
+  requestAnimationFrame(() => requestAnimationFrame(() => modal.classList.add('hud-in')));
+  // Elements measured while hidden (shop scrollbars) need a re-measure.
+  window.dispatchEvent(new Event('resize'));
+}
+
+function closeModal(modal, instant = false) {
+  if (!modal || !modal.open || modal.dataset.closing) return;
+  const finish = () => {
+    modal.close();
+    modal.classList.remove('closing', 'hud-in');
+    delete modal.dataset.closing;
+    if (!document.querySelector('dialog.site-modal[open]')) {
+      document.documentElement.classList.remove('modal-open');
+    }
+  };
+  if (instant) { finish(); return; }
+  modal.dataset.closing = '1';
+  modal.classList.add('closing');
+  modal.classList.remove('hud-in');   // HUD frames slide back out to their corners
+  setTimeout(finish, reduceMotionQuery.matches ? 200 : MODAL_CLOSE_MS);
+}
+
+document.querySelectorAll('[data-open-modal]').forEach(el => {
+  el.addEventListener('click', e => {
+    e.preventDefault();
+    openModal(document.getElementById(`${el.dataset.openModal}-modal`));
+  });
+});
+
+document.querySelectorAll('dialog.site-modal').forEach(modal => {
+  modal.querySelectorAll('[data-close-modal]').forEach(btn => {
+    btn.addEventListener('click', () => closeModal(modal));
+  });
+  // Escape: animate out instead of closing instantly.
+  modal.addEventListener('cancel', e => { e.preventDefault(); closeModal(modal); });
+  // Click on the dimmed backdrop (outside the panel) closes it.
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(modal); });
 });
 
 /* ===============================
@@ -338,7 +510,7 @@ document.querySelectorAll('.shop-category').forEach(category => {
 /* ===============================
    SMOOTH SCROLL
 ================================ */
-document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+document.querySelectorAll('a[href^="#"]:not([data-open-modal])').forEach(anchor => {
   anchor.addEventListener('click', e => {
     e.preventDefault();
     const target = document.querySelector(anchor.getAttribute('href'));
@@ -388,9 +560,7 @@ function setSpriteFrame(col, row) {
 }
 
 const sectionConfig = [
-  { el: document.getElementById('shop'), id: 'shop', message: "Alex sells assets online for developers. Pretty neat, huh?" },
   { el: document.getElementById('gallery'), id: 'gallery', message: "Welcome to the portfolio of Alex Smith! Please check out their work!" },
-  { el: document.getElementById('about'), id: 'about', message: "Meet my creator!" },
 ];
 
 let entryComplete = false;
@@ -569,39 +739,25 @@ if (spaceidCard) {
 }
 
 /* ===============================
-   EMAIL SUBSCRIBE FORM
+   PALETTE TOGGLE (cyan / beige)
+   Theme lives on <html data-theme>; the inline script in <head> restores it before paint.
 ================================ */
-const subscribeForm = document.getElementById('subscribe-form');
-const subscribeMessage = document.getElementById('subscribe-message');
+const themeToggle = document.getElementById('theme-toggle');
 
-if (subscribeForm) {
-  subscribeForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const email = subscribeForm.email.value.trim();
-    if (!email) return;
+if (themeToggle) {
+  const root = document.documentElement;
 
-    subscribeMessage.textContent = 'Subscribing...';
-    subscribeMessage.className = 'subscribe-message';
+  function syncToggle() {
+    themeToggle.setAttribute('aria-checked', String(root.dataset.theme === 'beige'));
+  }
 
-    try {
-      const res = await fetch('/api/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      const data = await res.json();
-
-      if (res.ok) {
-        subscribeMessage.textContent = data.message;
-        subscribeMessage.classList.add('success');
-        subscribeForm.reset();
-      } else {
-        subscribeMessage.textContent = data.error || 'Something went wrong';
-        subscribeMessage.classList.add('error');
-      }
-    } catch {
-      subscribeMessage.textContent = 'Network error. Please try again.';
-      subscribeMessage.classList.add('error');
-    }
+  themeToggle.addEventListener('click', () => {
+    const beige = root.dataset.theme !== 'beige';
+    if (beige) root.dataset.theme = 'beige';
+    else delete root.dataset.theme;
+    try { localStorage.setItem('theme', beige ? 'beige' : 'cyan'); } catch {}
+    syncToggle();
   });
+
+  syncToggle();
 }

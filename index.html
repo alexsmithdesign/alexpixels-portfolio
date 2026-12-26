@@ -9,6 +9,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Alex Pixels - Design</title>
+  <script>
+    // Apply the saved palette before first paint to avoid a flash of the wrong theme.
+    try { if (localStorage.getItem('theme') === 'beige') document.documentElement.dataset.theme = 'beige'; } catch (e) {}
+  </script>
 </head>
 <body>
   <div class="bg-blobs" aria-hidden="true">
@@ -17,436 +21,33 @@
     <div class="bg-blob bg-blob-3"></div>
   </div>
 
-  <!-- HUD Corner Overlays -->
-  <div class="hud-overlay hud-top-left"></div>
-  <div class="hud-overlay hud-top-right"></div>
-  <div class="hud-overlay hud-bottom-left"></div>
-  <div class="hud-overlay hud-bottom-right"></div>
-
-  <!-- Fixed Header -->
-  <header>
-    <div class="logo">
-      <img src="/assets/logo-alexpixels.svg" alt="Alex Pixels">
-    </div>
-
-    <nav>
-      <div class="nav-item">
-        <a href="#gallery">WORK</a>
-        <div class="nav-rect"></div>
-      </div>
-      <div class="nav-item">
-        <a href="#shop">SHOP</a>
-        <div class="nav-rect"></div>
-      </div>
-      <div class="nav-item">
-        <a href="#about">ABOUT</a>
-        <div class="nav-rect"></div>
-      </div>
-    </nav>
-  </header>
-
-  <div class="social-icons header-social-icons">
-    <div class="social-icons-row">
-      <a class="social-icon" href="https://x.com/alexanderpixels" target="_blank" rel="noopener noreferrer" aria-label="Alex Pixels on X">
-        <div class="twitter-image"></div>
-      </a>
-      <div class="social-icon email-icon-btn" role="button" tabindex="0" aria-label="Copy email address">
-        <div class="email-image"></div>
-        <div class="email-tooltip">
-          <span class="email-tooltip-address">design.alexsmith@gmail.com</span>
-          <span class="email-tooltip-copied">EMAIL COPIED TO CLIPBOARD</span>
-          <div class="email-tooltip-arrow"></div>
-        </div>
-      </div>
-      <a class="social-icon" href="https://www.linkedin.com/in/alexsmithdesign/" target="_blank" rel="noopener noreferrer" aria-label="Alex Pixels on LinkedIn">
-        <div class="linkedin-image"></div>
-      </a>
-    </div>
-    <img src="/assets/hud-header.svg" alt="" class="social-icons-hud">
+  <!-- HUD corner frames: hidden on the page; moved into whichever modal opens and animated in from the corners -->
+  <div class="hud" id="hud" aria-hidden="true">
+    <div class="hud-overlay hud-top-left"></div>
+    <div class="hud-overlay hud-top-right"></div>
+    <div class="hud-overlay hud-bottom-left"></div>
+    <div class="hud-overlay hud-bottom-right"></div>
   </div>
 
-  <!-- Gallery Section -->
-  <section id="gallery" class="hero-gallery-section fade-in-section">
-    <h2 class="section-title">WORK</h2>
+  <!-- Mobile top bar (≤1024px) -->
+  <div class="mobile-bar">
+    <a href="#gallery" class="mobile-bar-logo" aria-label="Alex Pixels — back to top">
+      <img src="/assets/logo-alexpixels.svg" alt="Alex Pixels">
+    </a>
+    <button type="button" class="side-toggle" id="side-toggle" aria-controls="side-panel" aria-expanded="false" aria-label="Open menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+  <div class="side-scrim" id="side-scrim"></div>
 
-    <!-- Visual Design Gallery -->
-    <div class="gallery-instance fade-in-section">
-      <h3 class="gallery-subtitle">VISUAL DESIGN</h3>
-      <div class="gallery-container-wrapper">
-        <div class="gallery-scroll-container">
-          <div class="gallery-images">
-            <div class="gallery-image-wrapper">
-              <img src="/assets/SinForgeRebrand.png" alt="SinForge Rebrand">
-              <div class="gallery-image-title"><span class="gallery-title-text">SINFORGE REBRAND</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/bushwackers-concept-2.png" alt="Bushwackers Concept 2">
-              <div class="gallery-image-title"><span class="gallery-title-text">BUSHWACKERS CONCEPT</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/crossmen-casestudy.jpg" alt="Crossmen Brand Overview">
-              <div class="gallery-image-title"><span class="gallery-title-text">CROSSMEN BRAND</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/xmenlogo-examples.png" alt="Crossmen Logo Variations">
-              <div class="gallery-image-title"><span class="gallery-title-text">CROSSMEN LOGOS</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/bushwackers-logo.png" alt="Bushwackers Logo">
-              <div class="gallery-image-title"><span class="gallery-title-text">BUSHWACKERS LOGO</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/bushwackers-concept.png" alt="Bushwackers Concept">
-              <div class="gallery-image-title"><span class="gallery-title-text">BUSHWACKERS CONCEPT</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/untune-cover.jpg" alt="Untune">
-              <div class="gallery-image-title"><span class="gallery-title-text">UNTUNE</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/unlimited-lettering.jpg" alt="Unlimited Lettering">
-              <div class="gallery-image-title"><span class="gallery-title-text">UNLIMITED LETTERING</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/SUMO1.jpg" alt="Sumo">
-              <div class="gallery-image-title"><span class="gallery-title-text">SUMO</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/SUMO2.jpg" alt="Sumo">
-              <div class="gallery-image-title"><span class="gallery-title-text">SUMO</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/VIS1.jpg" alt="Visa">
-              <div class="gallery-image-title"><span class="gallery-title-text">VISA</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/Push1.jpg" alt="Pushnami">
-              <div class="gallery-image-title"><span class="gallery-title-text">PUSHNAMI</span><div class="gallery-title-rect"></div></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="gallery-nav">
-        <button class="gallery-arrow gallery-arrow-left" aria-label="Scroll left">
-          <img src="/assets/Left-Button.svg" alt="Left">
-        </button>
-        <div class="gallery-dots"></div>
-        <button class="gallery-arrow gallery-arrow-right" aria-label="Scroll right">
-          <img src="/assets/Right-Button.svg" alt="Right">
-        </button>
-      </div>
-    </div>
+  <!-- Side Panel Navigation -->
+  <aside class="side-panel" id="side-panel" aria-label="Site navigation">
+    <div class="side-panel-inner">
+      <a href="#gallery" class="side-logo" aria-label="Alex Pixels — back to top">
+        <img src="/assets/logo-alexpixels.svg" alt="Alex Pixels">
+      </a>
 
-    <!-- PIXEL ART Gallery -->
-    <div class="gallery-instance fade-in-section">
-      <h3 class="gallery-subtitle">ART GALLERY</h3>
-      <div class="gallery-container-wrapper">
-        <div class="gallery-scroll-container">
-          <div class="gallery-images">
-            <div class="gallery-image-wrapper">
-              <img src="/assets/Lufia2.jpg" alt="Lufia 2 Redraw">
-              <div class="gallery-image-title"><span class="gallery-title-text">LUFIA 2 REDRAW</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/Lufia1.jpg" alt="Lufia 1 Redraw">
-              <div class="gallery-image-title"><span class="gallery-title-text">LUFIA 1 REDRAW</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/SepterraCore.png" alt="SEPTERRA CORE REDRAW">
-              <div class="gallery-image-title"><span class="gallery-title-text">SEPTERRA CORE REDRAW</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/ffu-enemies.png" alt="Final Fantasy Unlimited">
-              <div class="gallery-image-title"><span class="gallery-title-text">Final Fantasy Unlimited</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/lostodyssey.png" alt="LOST ODYSSEY">
-              <div class="gallery-image-title"><span class="gallery-title-text">Lost Odyssey</span><div class="gallery-title-rect"></div></div>
-            </div>
-            
-            <div class="gallery-image-wrapper">
-              <img src="/assets/PN-Party-Walking.gif" alt="RPG PARTY">
-              <div class="gallery-image-title"><span class="gallery-title-text">RPG PARTY</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/PN-Cast-2022.png" alt="GAME CAST CONCEPT">
-              <div class="gallery-image-title"><span class="gallery-title-text">GAME CAST CONCEPT</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/PN-CityNeutral.png" alt="RPG CITY CONCEPT">
-              <div class="gallery-image-title"><span class="gallery-title-text">RPG CITY CONCEPT</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/PN-GrassyAreaWIP.png" alt="RPG Lake Concept">
-              <div class="gallery-image-title"><span class="gallery-title-text">RPG LAKE CONCEPT</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/PN-Menu-UI-4.png" alt="RPG MENU CONCEPT">
-              <div class="gallery-image-title"><span class="gallery-title-text">RPG MENU CONCEPT</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/Iron-Airship.gif" alt="IRON AIRSHIP">
-              <div class="gallery-image-title"><span class="gallery-title-text">IRON AIRSHIP</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/FFVXIII.png" alt="Noctis Stella FFv13">
-              <div class="gallery-image-title"><span class="gallery-title-text">NOCTIS STELLA FFVXIII</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/spaceship1.png" alt="Space Ship">
-              <div class="gallery-image-title"><span class="gallery-title-text">SPACE SHIP</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/PN-Avenir.png" alt="Pink Haired Hero Poses">
-              <div class="gallery-image-title"><span class="gallery-title-text">PINK HAIRED HERO POSES</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/PN-Battle.png" alt="Battle Scene">
-              <div class="gallery-image-title"><span class="gallery-title-text">BATTLE SCENE</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/PearlRoom.png" alt="SCIFI RPG">
-              <div class="gallery-image-title"><span class="gallery-title-text">SCIFI RPG</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/ff13lightning2.png" alt="Lightning FF13">
-              <div class="gallery-image-title"><span class="gallery-title-text">LIGHTNING FF13</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/PNShip-Interior2.png" alt="RPG SCIFI INTERIOR">
-              <div class="gallery-image-title"><span class="gallery-title-text">RPG SCIFI INTERIOR</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/bof12.png" alt="Breath of Fire">
-              <div class="gallery-image-title"><span class="gallery-title-text">BREATH OF FIRE</span><div class="gallery-title-rect"></div></div>
-            </div>
-            <div class="gallery-image-wrapper">
-              <img src="/assets/Felix-RPG2.png" alt="Felix The Cat RPG">
-              <div class="gallery-image-title"><span class="gallery-title-text">FELIX THE CAT RPG</span><div class="gallery-title-rect"></div></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="gallery-nav">
-        <button class="gallery-arrow gallery-arrow-left" aria-label="Scroll left">
-          <img src="/assets/Left-Button.svg" alt="Left">
-        </button>
-        <div class="gallery-dots"></div>
-        <button class="gallery-arrow gallery-arrow-right" aria-label="Scroll right">
-          <img src="/assets/Right-Button.svg" alt="Right">
-        </button>
-      </div>
-    </div>
-
-    <!-- Featured Project: Solar Requiem -->
-    <div class="featured-projects-grid featured-projects-grid--single fade-in-section">
-      <div class="featured-project fade-in-section">
-        <h3 class="gallery-subtitle">SOLAR REQUIEM</h3>
-        <div class="featured-project-image">
-          <img src="/assets/solar-requiem-logo.png" alt="Solar Requiem">
-        </div>
-        <div class="featured-project-info">
-          <h4 class="featured-project-tag">BRANDING, LETTERING, GAME DESIGN, ART, ANIMATION</h4>
-          <p class="featured-project-text">Solar Requiem as a brand and website is still a work in progress and continuously evolving as the game is developed. The story, setting, and world of Solar Requiem has a deep impact on the identity and visual language of the game.</p>
-          <a href="/src/solar-requiem/" target="_blank" class="featured-project-btn"><span>View Project &#8594;</span></a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Shop Section -->
-  <section id="shop" class="shop-section fade-in-section">
-    <h2 class="section-title">SHOP</h2>
-
-    <div class="shop-category fade-in-section">
-      <h3 class="shop-category-title">CHARACTER ASSETS</h3>
-      <div class="shop-items-scroll">
-        <div class="shop-item-card">
-          <a href="https://alexpixels.itch.io/enemy-pack-pixel-champions" target="_blank" rel="noopener noreferrer">
-            <img src="/assets/enemy-cover.png" alt="Side View Enemy Pack">
-            <span class="shop-item-link">Get Now ></span>
-          </a>
-        </div>
-        <div class="shop-item-card">
-          <a href="https://alexpixels.itch.io/pixel-champions" target="_blank" rel="noopener noreferrer">
-            <img src="/assets/coverimage-pc1.png" alt="Character Sprite Pack">
-            <span class="shop-item-link">Get Free ></span>
-          </a>
-        </div>
-        <div class="shop-item-card">
-          <a href="https://alexpixels.itch.io/pixel-champions-npcs-props" target="_blank" rel="noopener noreferrer">
-            <img src="/assets/coverimage-npc.png" alt="NPCs & Props">
-            <span class="shop-item-link">Get Now ></span>
-          </a>
-        </div>
-        <div class="shop-item-card">
-          <a href="https://alexpixels.itch.io/pixel-champions-ii-side-view" target="_blank" rel="noopener noreferrer">
-            <img src="/assets/coverimage-PC2.png" alt="Side View Battle Sprites">
-            <span class="shop-item-link">Get Now ></span>
-          </a>
-        </div>
-        <div class="shop-item-card">
-          <a href="https://alexpixels.itch.io/pixelchampionsii-overworld" target="_blank" rel="noopener noreferrer">
-            <img src="/assets/coverimage-pc2-topviewpack.png" alt="Top View Pack">
-            <span class="shop-item-link">Get Now ></span>
-          </a>
-        </div>
-        <div class="shop-item-card">
-          <a href="https://alexpixels.itch.io/pixelchampionsii-facepack" target="_blank" rel="noopener noreferrer">
-            <img src="/assets/coverimage-pc2-facepack.png" alt="Face Pack">
-            <span class="shop-item-link">Get Now ></span>
-          </a>
-        </div>
-      </div>
-      <div class="shop-scrollbar">
-        <div class="shop-scrollbar__track">
-          <div class="shop-scrollbar__thumb"></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="shop-category fade-in-section">
-      <h3 class="shop-category-title">TILESET ASSETS</h3>
-      <div class="shop-items-scroll">
-        <div class="shop-item-card">
-          <a href="https://alexpixels.itch.io/iron-airship" target="_blank" rel="noopener noreferrer">
-            <img src="/assets/CoverImage-Airship.png" alt="Iron Airship Tileset">
-            <span class="shop-item-link">Get Now ></span>
-          </a>
-        </div>
-        <div class="shop-item-card">
-          <a href="https://alexpixels.itch.io/castle-tileset" target="_blank" rel="noopener noreferrer">
-            <img src="/assets/CoverImage-Castle.png" alt="Ivory Castle Tileset">
-            <span class="shop-item-link">Get Now ></span>
-          </a>
-        </div>
-        <div class="shop-item-card">
-          <a href="https://alexpixels.itch.io/antiquity-tileset" target="_blank" rel="noopener noreferrer">
-            <img src="/assets/CoverImage-Antiquity.png" alt="Antiquity Tileset">
-            <span class="shop-item-link">Get Now ></span>
-          </a>
-        </div>
-        <div class="shop-item-card">
-          <a href="https://alexpixels.itch.io/world-map-tileset" target="_blank" rel="noopener noreferrer">
-            <img src="/assets/coverimage-WorldMap.png" alt="World Map Tileset">
-            <span class="shop-item-link">Get Now ></span>
-          </a>
-        </div>
-      </div>
-      <div class="shop-scrollbar">
-        <div class="shop-scrollbar__track">
-          <div class="shop-scrollbar__thumb"></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="shop-category fade-in-section">
-      <h3 class="shop-category-title">OTHER ASSETS</h3>
-      <div class="shop-items-scroll">
-        <div class="shop-item-card">
-          <a href="https://alexpixels.itch.io/jrpg-pixel-icon-pack" target="_blank" rel="noopener noreferrer">
-            <img src="/assets/coverimage-pixel-icons.png" alt="JRPG Pixel Icon Pack">
-            <span class="shop-item-link">Get Now ></span>
-          </a>
-        </div>
-      </div>
-      <div class="shop-scrollbar">
-        <div class="shop-scrollbar__track">
-          <div class="shop-scrollbar__thumb"></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- About Section -->
-  <section id="about" class="about-section fade-in-section">
-    <h2 class="section-title">ABOUT</h2>
-
-    <div class="about-top fade-in-section">
-      <div class="spaceid-wrapper">
-        <div class="spaceid-card" id="spaceid-card">
-          <div class="spaceid-face">
-            <img src="/assets/spaceid.png" alt="Alex Smith - Designer ID Card">
-          </div>
-          <div class="spaceid-glare" id="spaceid-glare"></div>
-        </div>
-      </div>
-
-      <div class="about-bio">
-        <p class="about-bio-text">
-          I'm Alexander Smith, a queer American freelance creative based in Portland, OR. Formerly a Visual and UX/UI Designer for Sumo, Visa, and Pushnami, and more.
-        </p>
-        <p class="about-bio-text">
-          I'm genuinely compelled to constantly create things, and my deep love for creative challenges is how I keep myself informed and driven. I excel when I'm crafting stories and viewing the overall picture and trends, working through branding systems, illustration, animation, games, and even pixel art. Please do not hesitate to reach out to me.
-        </p>
-      </div>
-    </div>
-
-    <div class="resume-section fade-in-section">
-      <h3 class="resume-heading">WORK HISTORY</h3>
-
-      <div class="resume-timeline">
-        <div class="resume-entry">
-          <div class="resume-header">
-            <span class="resume-title">Independent Creative Designer</span>
-            <span class="resume-dates">Jan 2020 — Present</span>
-          </div>
-          <span class="resume-company">AlexPixels</span>
-          <p class="resume-desc">Built and launched a retro gaming pixel art and software brand with over 8,000 downloads. Designed an app for Eidon.ai which grew to over 10,000 users. Created graphics and pixel art illustrations for indie game projects.</p>
-        </div>
-
-        <div class="resume-entry">
-          <div class="resume-header">
-            <span class="resume-title">Senior UX Designer</span>
-            <span class="resume-dates">Nov 2020 — Apr 2022</span>
-          </div>
-          <span class="resume-company">Pushnami</span>
-          <p class="resume-desc">Designed systems delivering 10B+ push notifications/month. Built a custom visual email builder and designed high-converting sales decks, trade show materials, and promotional graphics. Maintained consistent branding guidelines across marketing channels.</p>
-        </div>
-
-        <div class="resume-entry">
-          <div class="resume-header">
-            <span class="resume-title">Senior UX Designer</span>
-            <span class="resume-dates">Jun 2019 — Jan 2020</span>
-          </div>
-          <span class="resume-company">Visa</span>
-          <p class="resume-desc">Produced designs for internal presentations, dashboards, and data storytelling. Designed branded reports, infographics, and training materials for cross-functional teams. Translated complex financial data into accessible visual formats.</p>
-        </div>
-
-        <div class="resume-entry">
-          <div class="resume-header">
-            <span class="resume-title">Senior UI Designer</span>
-            <span class="resume-dates">Jan 2016 — Jan 2019</span>
-          </div>
-          <span class="resume-company">Sumo</span>
-          <p class="resume-desc">Led rebrand and created brand guidelines, illustrations, and A/B tested websites. Designed core conversion tools installed on 500k+ websites and a WYSIWYG email builder. Helped scale ARR from $1M to $5M — platform later acquired.</p>
-        </div>
-
-        <div class="resume-entry">
-          <div class="resume-header">
-            <span class="resume-title">Visual Designer</span>
-            <span class="resume-dates">May 2014 — Jan 2016</span>
-          </div>
-          <span class="resume-company">Bouncing Pixel</span>
-          <p class="resume-desc">Designed educational games, mobile apps, and branding for small businesses and nonprofits. Delivered print collateral including flyers, posters, and trade show displays. Collaborated with developers on front-end visual execution.</p>
-        </div>
-
-        <div class="resume-entry">
-          <div class="resume-header">
-            <span class="resume-title">Visual Designer</span>
-            <span class="resume-dates">Jan 2012 — May 2014</span>
-          </div>
-          <span class="resume-company">Mote Labs</span>
-          <p class="resume-desc">Created UI designs for the app and website of Chromemote, a Chrome extension with 30k+ daily active users. Microsoft Imagine Cup Accelerator participant.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Footer -->
-  <footer class="site-footer fade-in-section">
-    <div class="footer-content">
-      <div class="social-icons">
+      <div class="social-icons side-social">
         <div class="social-icons-row">
           <a class="social-icon" href="https://x.com/alexanderpixels" target="_blank" rel="noopener noreferrer" aria-label="Alex Pixels on X">
             <div class="twitter-image"></div>
@@ -465,20 +66,194 @@
         </div>
       </div>
 
-      <form id="subscribe-form" class="subscribe-form">
-        <h4 class="subscribe-title">Stay Updated</h4>
-        <div class="subscribe-input-row">
-          <input type="email" name="email" placeholder="Enter your email" required class="subscribe-input">
-          <button type="submit" class="subscribe-button"><span>Subscribe</span></button>
-        </div>
-        <p class="subscribe-message" id="subscribe-message"></p>
-      </form>
+      <nav class="side-nav" aria-label="Main">
+        <section class="side-block side-about" aria-labelledby="side-about-text">
+          <p class="side-about-text" id="side-about-text">Alexander Smith (AlexPixels) is an artist, designer, and developer.</p>
+          <a href="#about" class="side-more" data-open-modal="about">READ MORE <span aria-hidden="true">&gt;</span></a>
+        </section>
 
-      <p class="footer-copyright">
-        &copy; 2026 ALEX PIXELS &middot; DESIGN & DEVELOPMENT BY ALEX
-      </p>
+        <section class="side-block side-shop" aria-labelledby="side-shop-title">
+          <div class="side-block-head">
+            <h2 class="side-block-title" id="side-shop-title">SHOP</h2>
+          </div>
+          <ul class="shop-previews">
+            <li>
+              <a class="shop-preview" href="https://alexpixels.itch.io/enemy-pack-pixel-champions" target="_blank" rel="noopener noreferrer" aria-label="Side View Enemy Pack on itch.io (opens in a new tab)">
+                <span class="shop-preview-thumb"><img src="/assets/enemy-cover.png" alt="" loading="lazy"></span>
+                <span class="shop-preview-name">Side View Enemy Pack</span>
+              </a>
+            </li>
+            <li>
+              <a class="shop-preview" href="https://alexpixels.itch.io/pixel-champions" target="_blank" rel="noopener noreferrer" aria-label="Character Sprite Pack (free) on itch.io (opens in a new tab)">
+                <span class="shop-preview-thumb"><img src="/assets/coverimage-pc1.png" alt="" loading="lazy"></span>
+                <span class="shop-preview-name">Character Sprite Pack<span class="shop-preview-tag">FREE</span></span>
+              </a>
+            </li>
+            <li>
+              <a class="shop-preview" href="https://alexpixels.itch.io/iron-airship" target="_blank" rel="noopener noreferrer" aria-label="Iron Airship Tileset on itch.io (opens in a new tab)">
+                <span class="shop-preview-thumb"><img src="/assets/CoverImage-Airship.png" alt="" loading="lazy"></span>
+                <span class="shop-preview-name">Iron Airship Tileset</span>
+              </a>
+            </li>
+            <li>
+              <a class="shop-preview" href="https://alexpixels.itch.io/world-map-tileset" target="_blank" rel="noopener noreferrer" aria-label="World Map Tileset on itch.io (opens in a new tab)">
+                <span class="shop-preview-thumb"><img src="/assets/coverimage-WorldMap.png" alt="" loading="lazy"></span>
+                <span class="shop-preview-name">World Map Tileset</span>
+              </a>
+            </li>
+          </ul>
+          <a href="#shop" class="side-more" data-open-modal="shop">VIEW ALL ASSETS <span aria-hidden="true">&gt;</span></a>
+        </section>
+      </nav>
+
+      <div class="side-bottom">
+        <div class="theme-switch">
+          <span class="theme-switch-label" id="theme-switch-label">PALETTE</span>
+          <button type="button" class="theme-toggle" id="theme-toggle" role="switch" aria-checked="false" aria-labelledby="theme-switch-label theme-toggle-state">
+            <span class="theme-toggle-option theme-toggle-option--cyan" aria-hidden="true"><span class="theme-swatch"></span>CYAN</span>
+            <span class="theme-toggle-option theme-toggle-option--beige" aria-hidden="true"><span class="theme-swatch"></span>BEIGE</span>
+            <span class="sr-only" id="theme-toggle-state">Beige</span>
+          </button>
+        </div>
+        <p class="side-meta">&copy; 2026 ALEX PIXELS &middot; PORTLAND, OR</p>
+      </div>
     </div>
-  </footer>
+    <img src="/assets/nav-border.svg" alt="" class="nav-border nav-border--cyan" aria-hidden="true">
+    <img src="/assets/nav-border-brown.svg" alt="" class="nav-border nav-border--beige" aria-hidden="true">
+  </aside>
+
+  <!-- Gallery Section -->
+  <section id="gallery" class="hero-gallery-section fade-in-section">
+    <!-- Art Gallery: floating 3D drift -->
+    <div class="art-gallery fade-in-section">
+      <h1 class="sr-only">Alex Pixels — Art Gallery</h1>
+      <div class="art-stage" id="art-stage">
+        <div class="art-track" id="art-track">
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View LUFIA 2 REDRAW">
+              <img src="/assets/Lufia2.jpg" alt="Lufia 2 Redraw" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">LUFIA 2 REDRAW</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View LUFIA 1 REDRAW">
+              <img src="/assets/Lufia1.jpg" alt="Lufia 1 Redraw" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">LUFIA 1 REDRAW</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View SEPTERRA CORE REDRAW">
+              <img src="/assets/SepterraCore.png" alt="SEPTERRA CORE REDRAW" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">SEPTERRA CORE REDRAW</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View FINAL FANTASY UNLIMITED">
+              <img src="/assets/ffu-enemies.png" alt="Final Fantasy Unlimited" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">FINAL FANTASY UNLIMITED</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View LOST ODYSSEY">
+              <img src="/assets/lostodyssey.png" alt="LOST ODYSSEY" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">LOST ODYSSEY</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View RPG PARTY">
+              <img src="/assets/PN-Party-Walking.gif" alt="RPG PARTY" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">RPG PARTY</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View GAME CAST CONCEPT">
+              <img src="/assets/PN-Cast-2022.png" alt="GAME CAST CONCEPT" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">GAME CAST CONCEPT</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View RPG CITY CONCEPT">
+              <img src="/assets/PN-CityNeutral.png" alt="RPG CITY CONCEPT" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">RPG CITY CONCEPT</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View RPG LAKE CONCEPT">
+              <img src="/assets/PN-GrassyAreaWIP.png" alt="RPG Lake Concept" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">RPG LAKE CONCEPT</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View RPG MENU CONCEPT">
+              <img src="/assets/PN-Menu-UI-4.png" alt="RPG MENU CONCEPT" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">RPG MENU CONCEPT</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View IRON AIRSHIP">
+              <img src="/assets/Iron-Airship.gif" alt="IRON AIRSHIP" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">IRON AIRSHIP</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View NOCTIS STELLA FFVXIII">
+              <img src="/assets/FFVXIII.png" alt="Noctis Stella FFv13" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">NOCTIS STELLA FFVXIII</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View SPACE SHIP">
+              <img src="/assets/spaceship1.png" alt="Space Ship" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">SPACE SHIP</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View PINK HAIRED HERO POSES">
+              <img src="/assets/PN-Avenir.png" alt="Pink Haired Hero Poses" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">PINK HAIRED HERO POSES</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View BATTLE SCENE">
+              <img src="/assets/PN-Battle.png" alt="Battle Scene" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">BATTLE SCENE</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View SCIFI RPG">
+              <img src="/assets/PearlRoom.png" alt="SCIFI RPG" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">SCIFI RPG</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View LIGHTNING FF13">
+              <img src="/assets/ff13lightning2.png" alt="Lightning FF13" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">LIGHTNING FF13</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View RPG SCIFI INTERIOR">
+              <img src="/assets/PNShip-Interior2.png" alt="RPG SCIFI INTERIOR" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">RPG SCIFI INTERIOR</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View BREATH OF FIRE">
+              <img src="/assets/bof12.png" alt="Breath of Fire" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">BREATH OF FIRE</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+          <figure class="art-item">
+            <button type="button" class="art-card" aria-label="View FELIX THE CAT RPG">
+              <img src="/assets/Felix-RPG2.png" alt="Felix The Cat RPG" loading="lazy" draggable="false">
+              <figcaption class="art-title"><span class="gallery-title-text">FELIX THE CAT RPG</span><span class="gallery-title-rect"></span></figcaption>
+            </button>
+          </figure>
+        </div>
+      </div>
+      <p class="art-hint" aria-hidden="true">DRAG TO EXPLORE &middot; CLICK TO VIEW</p>
+    </div>
+  </section>
 
   <!-- Sprite Companion -->
   <div id="sprite-companion" class="sprite-companion">
@@ -488,6 +263,199 @@
     </div>
     <div class="sprite-character" id="sprite-character"></div>
   </div>
+
+  <!-- Shop Modal -->
+  <dialog id="shop-modal" class="site-modal shop-modal" aria-labelledby="shop-modal-title">
+    <div class="site-modal-panel">
+      <button type="button" class="site-modal-close" data-close-modal aria-label="Close shop">&times;</button>
+      <h2 class="section-title site-modal-title" id="shop-modal-title">SHOP</h2>
+      <div class="shop-category">
+        <h3 class="shop-category-title">CHARACTER ASSETS</h3>
+        <div class="shop-items-scroll">
+          <div class="shop-item-card">
+            <a href="https://alexpixels.itch.io/enemy-pack-pixel-champions" target="_blank" rel="noopener noreferrer">
+              <img src="/assets/enemy-cover.png" alt="Side View Enemy Pack">
+              <span class="shop-item-link">Get Now ></span>
+            </a>
+          </div>
+          <div class="shop-item-card">
+            <a href="https://alexpixels.itch.io/pixel-champions" target="_blank" rel="noopener noreferrer">
+              <img src="/assets/coverimage-pc1.png" alt="Character Sprite Pack">
+              <span class="shop-item-link">Get Free ></span>
+            </a>
+          </div>
+          <div class="shop-item-card">
+            <a href="https://alexpixels.itch.io/pixel-champions-npcs-props" target="_blank" rel="noopener noreferrer">
+              <img src="/assets/coverimage-npc.png" alt="NPCs & Props">
+              <span class="shop-item-link">Get Now ></span>
+            </a>
+          </div>
+          <div class="shop-item-card">
+            <a href="https://alexpixels.itch.io/pixel-champions-ii-side-view" target="_blank" rel="noopener noreferrer">
+              <img src="/assets/coverimage-PC2.png" alt="Side View Battle Sprites">
+              <span class="shop-item-link">Get Now ></span>
+            </a>
+          </div>
+          <div class="shop-item-card">
+            <a href="https://alexpixels.itch.io/pixelchampionsii-overworld" target="_blank" rel="noopener noreferrer">
+              <img src="/assets/coverimage-pc2-topviewpack.png" alt="Top View Pack">
+              <span class="shop-item-link">Get Now ></span>
+            </a>
+          </div>
+          <div class="shop-item-card">
+            <a href="https://alexpixels.itch.io/pixelchampionsii-facepack" target="_blank" rel="noopener noreferrer">
+              <img src="/assets/coverimage-pc2-facepack.png" alt="Face Pack">
+              <span class="shop-item-link">Get Now ></span>
+            </a>
+          </div>
+        </div>
+        <div class="shop-scrollbar">
+          <div class="shop-scrollbar__track">
+            <div class="shop-scrollbar__thumb"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="shop-category">
+        <h3 class="shop-category-title">TILESET ASSETS</h3>
+        <div class="shop-items-scroll">
+          <div class="shop-item-card">
+            <a href="https://alexpixels.itch.io/iron-airship" target="_blank" rel="noopener noreferrer">
+              <img src="/assets/CoverImage-Airship.png" alt="Iron Airship Tileset">
+              <span class="shop-item-link">Get Now ></span>
+            </a>
+          </div>
+          <div class="shop-item-card">
+            <a href="https://alexpixels.itch.io/castle-tileset" target="_blank" rel="noopener noreferrer">
+              <img src="/assets/CoverImage-Castle.png" alt="Ivory Castle Tileset">
+              <span class="shop-item-link">Get Now ></span>
+            </a>
+          </div>
+          <div class="shop-item-card">
+            <a href="https://alexpixels.itch.io/antiquity-tileset" target="_blank" rel="noopener noreferrer">
+              <img src="/assets/CoverImage-Antiquity.png" alt="Antiquity Tileset">
+              <span class="shop-item-link">Get Now ></span>
+            </a>
+          </div>
+          <div class="shop-item-card">
+            <a href="https://alexpixels.itch.io/world-map-tileset" target="_blank" rel="noopener noreferrer">
+              <img src="/assets/coverimage-WorldMap.png" alt="World Map Tileset">
+              <span class="shop-item-link">Get Now ></span>
+            </a>
+          </div>
+        </div>
+        <div class="shop-scrollbar">
+          <div class="shop-scrollbar__track">
+            <div class="shop-scrollbar__thumb"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="shop-category">
+        <h3 class="shop-category-title">OTHER ASSETS</h3>
+        <div class="shop-items-scroll">
+          <div class="shop-item-card">
+            <a href="https://alexpixels.itch.io/jrpg-pixel-icon-pack" target="_blank" rel="noopener noreferrer">
+              <img src="/assets/coverimage-pixel-icons.png" alt="JRPG Pixel Icon Pack">
+              <span class="shop-item-link">Get Now ></span>
+            </a>
+          </div>
+        </div>
+        <div class="shop-scrollbar">
+          <div class="shop-scrollbar__track">
+            <div class="shop-scrollbar__thumb"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- About Modal -->
+  <dialog id="about-modal" class="site-modal" aria-labelledby="about-modal-title">
+    <div class="site-modal-panel">
+      <button type="button" class="site-modal-close" data-close-modal aria-label="Close profile">&times;</button>
+      <h2 class="section-title site-modal-title" id="about-modal-title">ABOUT</h2>
+      <div class="about-top">
+        <div class="spaceid-wrapper">
+          <div class="spaceid-card" id="spaceid-card">
+            <div class="spaceid-face">
+              <img src="/assets/spaceid.png" alt="Alex Smith - Designer ID Card">
+            </div>
+            <div class="spaceid-glare" id="spaceid-glare"></div>
+          </div>
+        </div>
+
+        <div class="about-bio">
+          <p class="about-bio-text">
+            I'm Alexander Smith, a queer American freelance creative based in Portland, OR. Formerly a Visual and UX/UI Designer for Sumo, Visa, and Pushnami, and more.
+          </p>
+          <p class="about-bio-text">
+            I'm genuinely compelled to constantly create things, and my deep love for creative challenges is how I keep myself informed and driven. I excel when I'm crafting stories and viewing the overall picture and trends, working through branding systems, illustration, animation, games, and even pixel art. Please do not hesitate to reach out to me.
+          </p>
+        </div>
+      </div>
+
+      <div class="resume-section">
+        <h3 class="resume-heading">WORK HISTORY</h3>
+
+        <div class="resume-timeline">
+          <div class="resume-entry">
+            <div class="resume-header">
+              <span class="resume-title">Independent Creative Designer</span>
+              <span class="resume-dates">Jan 2020 — Present</span>
+            </div>
+            <span class="resume-company">AlexPixels</span>
+            <p class="resume-desc">Built and launched a retro gaming pixel art and software brand with over 8,000 downloads. Designed an app for Eidon.ai which grew to over 10,000 users. Created graphics and pixel art illustrations for indie game projects.</p>
+          </div>
+
+          <div class="resume-entry">
+            <div class="resume-header">
+              <span class="resume-title">Senior UX Designer</span>
+              <span class="resume-dates">Nov 2020 — Apr 2022</span>
+            </div>
+            <span class="resume-company">Pushnami</span>
+            <p class="resume-desc">Designed systems delivering 10B+ push notifications/month. Built a custom visual email builder and designed high-converting sales decks, trade show materials, and promotional graphics. Maintained consistent branding guidelines across marketing channels.</p>
+          </div>
+
+          <div class="resume-entry">
+            <div class="resume-header">
+              <span class="resume-title">Senior UX Designer</span>
+              <span class="resume-dates">Jun 2019 — Jan 2020</span>
+            </div>
+            <span class="resume-company">Visa</span>
+            <p class="resume-desc">Produced designs for internal presentations, dashboards, and data storytelling. Designed branded reports, infographics, and training materials for cross-functional teams. Translated complex financial data into accessible visual formats.</p>
+          </div>
+
+          <div class="resume-entry">
+            <div class="resume-header">
+              <span class="resume-title">Senior UI Designer</span>
+              <span class="resume-dates">Jan 2016 — Jan 2019</span>
+            </div>
+            <span class="resume-company">Sumo</span>
+            <p class="resume-desc">Led rebrand and created brand guidelines, illustrations, and A/B tested websites. Designed core conversion tools installed on 500k+ websites and a WYSIWYG email builder. Helped scale ARR from $1M to $5M — platform later acquired.</p>
+          </div>
+
+          <div class="resume-entry">
+            <div class="resume-header">
+              <span class="resume-title">Visual Designer</span>
+              <span class="resume-dates">May 2014 — Jan 2016</span>
+            </div>
+            <span class="resume-company">Bouncing Pixel</span>
+            <p class="resume-desc">Designed educational games, mobile apps, and branding for small businesses and nonprofits. Delivered print collateral including flyers, posters, and trade show displays. Collaborated with developers on front-end visual execution.</p>
+          </div>
+
+          <div class="resume-entry">
+            <div class="resume-header">
+              <span class="resume-title">Visual Designer</span>
+              <span class="resume-dates">Jan 2012 — May 2014</span>
+            </div>
+            <span class="resume-company">Mote Labs</span>
+            <p class="resume-desc">Created UI designs for the app and website of Chromemote, a Chrome extension with 30k+ daily active users. Microsoft Imagine Cup Accelerator participant.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
 
   <div id="gallery-lightbox" class="gallery-lightbox">
     <button class="lightbox-close" id="lightbox-close" aria-label="Close preview">&times;</button>
