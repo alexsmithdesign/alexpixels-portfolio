@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Alex Pixels - Design</title>
   <script>
     // Apply the saved palette before first paint to avoid a flash of the wrong theme.
@@ -78,33 +78,23 @@
           <div class="side-block-head">
             <h2 class="side-block-title" id="side-shop-title">SHOP</h2>
           </div>
-          <ul class="shop-previews shop-cats">
+          <ul class="shop-cats">
             <li>
-              <button type="button" class="shop-preview shop-cat" data-shop-cat="characters" aria-expanded="false" aria-controls="shop-flyout">
-                <span class="shop-preview-thumb"><img src="/assets/coverimage-pc1.png" alt="" loading="lazy"></span>
-                <span class="shop-preview-name">Character Assets<span class="shop-cat-count"></span></span>
-                <span class="shop-cat-arrow" aria-hidden="true">&gt;</span>
+              <button type="button" class="shop-cat" data-shop-cat="sprites" aria-expanded="false" aria-controls="shop-flyout">
+                <span class="shop-cat-art"><img src="/assets/shop-sprites.png" alt="" width="138" height="92"></span>
+                <span class="shop-cat-name">Sprites</span>
               </button>
             </li>
             <li>
-              <button type="button" class="shop-preview shop-cat" data-shop-cat="enemies" aria-expanded="false" aria-controls="shop-flyout">
-                <span class="shop-preview-thumb"><img src="/assets/enemy-cover.png" alt="" loading="lazy"></span>
-                <span class="shop-preview-name">Enemies Assets<span class="shop-cat-count"></span></span>
-                <span class="shop-cat-arrow" aria-hidden="true">&gt;</span>
+              <button type="button" class="shop-cat" data-shop-cat="tilesets" aria-expanded="false" aria-controls="shop-flyout">
+                <span class="shop-cat-art"><img src="/assets/shop-tilesets.png" alt="" width="128" height="92"></span>
+                <span class="shop-cat-name">Tilesets</span>
               </button>
             </li>
             <li>
-              <button type="button" class="shop-preview shop-cat" data-shop-cat="tilesets" aria-expanded="false" aria-controls="shop-flyout">
-                <span class="shop-preview-thumb"><img src="/assets/CoverImage-Airship.png" alt="" loading="lazy"></span>
-                <span class="shop-preview-name">Tileset Assets<span class="shop-cat-count"></span></span>
-                <span class="shop-cat-arrow" aria-hidden="true">&gt;</span>
-              </button>
-            </li>
-            <li>
-              <button type="button" class="shop-preview shop-cat" data-shop-cat="other" aria-expanded="false" aria-controls="shop-flyout">
-                <span class="shop-preview-thumb"><img src="/assets/coverimage-pixel-icons.png" alt="" loading="lazy"></span>
-                <span class="shop-preview-name">Other Assets<span class="shop-cat-count"></span></span>
-                <span class="shop-cat-arrow" aria-hidden="true">&gt;</span>
+              <button type="button" class="shop-cat" data-shop-cat="other" aria-expanded="false" aria-controls="shop-flyout">
+                <span class="shop-cat-art"><img src="/assets/shop-other.png" alt="" width="111" height="92"></span>
+                <span class="shop-cat-name">Other<br>Assets</span>
               </button>
             </li>
           </ul>
@@ -175,7 +165,7 @@
         <div class="spaceid-wrapper">
           <div class="spaceid-card" id="spaceid-card">
             <div class="spaceid-face">
-              <img src="/assets/spaceid.png" alt="Alex Smith - Designer ID Card">
+              <img src="/assets/spaceid.png" alt="Alex Smith - Designer ID Card" loading="lazy" decoding="async">
             </div>
             <div class="spaceid-glare" id="spaceid-glare"></div>
           </div>

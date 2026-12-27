@@ -32,12 +32,22 @@ requestAnimationFrame(() => {
   });
 });
 
+// Small WebP copy made by scripts/make-thumbs.py; falls back to the full picture if it's missing.
+const thumbOf = src => src.replace(/^\/assets\/([^/]+)\.(png|jpe?g|gif)$/i, '/assets/thumbs/$1.webp');
+function setThumb(img, src) {
+  const t = thumbOf(src);
+  if (t !== src) img.addEventListener('error', () => { if (img.src.endsWith('.webp')) img.src = src; }, { once: true });
+  img.src = t;
+}
+
 /* ===============================
    ART GALLERY — STACKED 3D RINGS
    Three rings stacked on top of each other, each spinning the opposite way from
    its neighbour. Pictures fill the rows in order (first set in the top row, and
    so on). Only each ring's front half shows; pictures fade as they turn away.
    A row with too few pictures to go all the way round repeats them.
+   On phones (≤768px) the rows run flat instead: plain sliding strips, no 3D,
+   which is much lighter for phone graphics chips.
    Drag a row to spin it (with momentum); the wheel / trackpad speeds every row
    along its own direction; hovering a row pauses it; keyboard focus spins the
    focused picture to the front.
@@ -56,7 +66,7 @@ function buildArtItem(art) {
   card.dataset.slug = art.slug;
   card.setAttribute('aria-label', `Open ${art.title}`);
   const img = document.createElement('img');
-  img.src = art.image;
+  setThumb(img, art.image);
   img.alt = art.alt || '';
   img.decoding = 'async';
   img.draggable = false;
@@ -87,6 +97,8 @@ if (artStage && artTrack) {
   const PAD_Y = 36;           // space above the top row and below the bottom row (inside the stage, so shadows show)
   const MIN_ASPECT = 0.6, MAX_ASPECT = 1.8;   // card width limits, as multiples of its height
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const flatQuery = window.matchMedia('(max-width: 768px)');
+  let flat = flatQuery.matches;
   const originals = Array.from(artTrack.querySelectorAll('.art-item'));
   const perRow = Math.ceil(originals.length / ROWS);
 
@@ -124,6 +136,8 @@ if (artStage && artTrack) {
 
   function layout() {
     const stageW = artStage.clientWidth, stageH = artStage.clientHeight;
+    flat = flatQuery.matches;
+    artStage.classList.toggle('is-flat', flat);
     padY = window.innerWidth <= 1024 ? 20 : PAD_Y;
     pitch = (stageH - padY * 2) / ROWS;
     cardH = Math.round(pitch * (1 - ROW_GAP));
@@ -133,7 +147,8 @@ if (artStage && artTrack) {
     rows.forEach((row, r) => {
       const widths = row.originals.map(cardWidth);
       const setLen = widths.reduce((sum, w) => sum + w + GAP, 0) || 1;
-      const k = Math.max(1, Math.ceil((2 * Math.PI * minR) / setLen));
+      // Flat strip: just long enough that no picture is on screen twice.
+      const k = Math.max(1, Math.ceil((flat ? stageW + 2 * Math.max(...widths, 0) : 2 * Math.PI * minR) / setLen));
       setCopies(row, k);
       const frac = row.offset / row.C;                         // keep the spin's place across relayouts
       row.C = setLen * k;
@@ -144,13 +159,27 @@ if (artStage && artTrack) {
       let s = 0;
       [row.originals, ...row.copies].forEach(set => set.forEach((el, i) => {
         el.querySelector('.art-card').style.width = `${widths[i]}px`;
-        row.slots.push({ el, s: s + widths[i] / 2 });
+        if (flat) { el.style.opacity = ''; el.style.transform = ''; el.style.removeProperty('--shade'); el.classList.remove('is-ghost'); }
+        row.slots.push({ el, s: s + widths[i] / 2, w: widths[i] });
         s += widths[i] + GAP;
       }));
     });
   }
 
+  function renderFlat() {
+    const half = artStage.clientWidth / 2;
+    for (const row of rows) {
+      for (const { el, s, w } of row.slots) {
+        const x = wrap(s + row.offset + row.C / 2, row.C) - row.C / 2;
+        const shown = Math.abs(x) < half + w / 2;
+        el.style.visibility = shown ? '' : 'hidden';
+        if (shown) el.style.transform = `translate3d(${x.toFixed(1)}px, ${row.y.toFixed(1)}px, 0)`;
+      }
+    }
+  }
+
   function render() {
+    if (flat) return renderFlat();
     for (const row of rows) {
       for (const { el, s } of row.slots) {
         const a = (wrap(s + row.offset + row.C / 2, row.C) - row.C / 2) / row.R;   // 0 = front, ±π = back
@@ -412,7 +441,7 @@ function shopItemCard(item) {
   const thumb = document.createElement('span');
   thumb.className = 'shop-flyout-thumb';
   const img = document.createElement('img');
-  img.src = item.image;
+  setThumb(img, item.image);
   img.alt = '';
   img.loading = 'lazy';
   thumb.append(img);
@@ -493,9 +522,6 @@ const reduceMotionMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 if (shopFlyout) {
   shopCatButtons.forEach(btn => {
-    const cat = shopCategories.find(c => c.id === btn.dataset.shopCat);
-    const count = btn.querySelector('.shop-cat-count');
-    if (cat && count) count.textContent = countLabel(cat.items.length);
     btn.addEventListener('click', e => {
       if (openShopCat === btn.dataset.shopCat) closeShopFlyout();
       else openShopFlyout(btn.dataset.shopCat, e.detail === 0);   // detail 0: keyboard, so move focus into the list

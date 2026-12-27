@@ -16,26 +16,20 @@
 
 export const shopCategories = [
   {
-    id: 'characters',
-    title: 'CHARACTER ASSETS',
+    id: 'sprites',
+    title: 'SPRITES',
     items: [
       { name: 'Character Sprite Pack', url: 'https://alexpixels.itch.io/pixel-champions', image: '/assets/coverimage-pc1.png', free: true },
       { name: 'NPCs & Props', url: 'https://alexpixels.itch.io/pixel-champions-npcs-props', image: '/assets/coverimage-npc.png' },
       { name: 'Side View Battle Sprites', url: 'https://alexpixels.itch.io/pixel-champions-ii-side-view', image: '/assets/coverimage-PC2.png' },
+      { name: 'Side View Enemy Pack', url: 'https://alexpixels.itch.io/enemy-pack-pixel-champions', image: '/assets/enemy-cover.png' },
       { name: 'Top View Pack', url: 'https://alexpixels.itch.io/pixelchampionsii-overworld', image: '/assets/coverimage-pc2-topviewpack.png' },
       { name: 'Face Pack', url: 'https://alexpixels.itch.io/pixelchampionsii-facepack', image: '/assets/coverimage-pc2-facepack.png' },
     ],
   },
   {
-    id: 'enemies',
-    title: 'ENEMIES ASSETS',
-    items: [
-      { name: 'Side View Enemy Pack', url: 'https://alexpixels.itch.io/enemy-pack-pixel-champions', image: '/assets/enemy-cover.png' },
-    ],
-  },
-  {
     id: 'tilesets',
-    title: 'TILESET ASSETS',
+    title: 'TILESETS',
     items: [
       { name: 'Iron Airship Tileset', url: 'https://alexpixels.itch.io/iron-airship', image: '/assets/CoverImage-Airship.png' },
       { name: 'Ivory Castle Tileset', url: 'https://alexpixels.itch.io/castle-tileset', image: '/assets/CoverImage-Castle.png' },

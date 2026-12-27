@@ -36,6 +36,7 @@ html {
   margin: 0;
   padding: 0;
   width: 100%;
+  overflow-x: clip;   /* iOS Safari ignores overflow-x on body alone, so stray wide bits could drag the page sideways */
 }
 
 body {
@@ -115,6 +116,22 @@ body {
   top: 40%;
   left: 50%;
   animation: blob3 22s ease-in-out infinite alternate;
+}
+
+/* Phones: a 180px blur over moving 900px circles is very heavy for phone graphics,
+   so draw the same glow with a soft-edged gradient and keep them still. */
+@media (max-width: 768px) {
+  .bg-blob {
+    filter: none;
+    animation: none;
+    will-change: auto;
+    width: 140vw;
+    height: 140vw;
+  }
+
+  .bg-blob-1 { background: radial-gradient(closest-side, var(--blob-1), transparent); top: -30vw; left: -50vw; }
+  .bg-blob-2 { background: radial-gradient(closest-side, var(--blob-2), transparent); bottom: -30vw; right: -50vw; }
+  .bg-blob-3 { background: radial-gradient(closest-side, var(--blob-3), transparent); top: 35%; left: 10vw; }
 }
 
 @keyframes blob1 {
@@ -295,7 +312,10 @@ html[data-theme="beige"] .nav-border--beige {
 /* ===== Side Panel Navigation ===== */
 :root {
   --panel-w: 320px;
-  --mobile-bar-h: 68px;
+  --safe-top: env(safe-area-inset-top, 0px);       /* iPhone notch / status bar (needs viewport-fit=cover) */
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --mobile-bar-h: calc(68px + var(--safe-top));
 }
 
 body {
@@ -500,106 +520,105 @@ button.side-more {
   text-shadow: 0 0 10px rgba(255, 255, 255, 0.35);
 }
 
-/* Shop previews: stacked rows — thumbnail (covers are 630×500) + name. */
-.shop-previews {
+/* Shop categories: dark notched cards, the pixel art standing up out of the top edge,
+   a glowing label to its right. The card shape is drawn by ::before (clip-path there,
+   not on the button, so the art isn't cut off where it pokes out). */
+.shop-cats {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 30px;
+  padding-top: 28px;          /* room for the first row's art */
 }
 
-.shop-preview {
+.shop-cat {
+  --cut: 34px;
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 4px 12px 4px 4px;
-  background: rgba(255, 255, 255, 0.05);
-  text-decoration: none;
-  /* Notched top-right corner, same cut as the HUD buttons. */
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
-  transition: background 0.3s ease;
-}
-
-.shop-preview-thumb {
-  position: relative;
-  flex: 0 0 auto;
-  width: 64px;
-  aspect-ratio: 630 / 500;
-  overflow: hidden;
-  background: #0f0f10;
-}
-
-.shop-preview-thumb img {
-  display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.shop-preview-name {
-  flex: 1;
-  min-width: 0;
-  font-family: 'Rajdhani', sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 1px;
-  line-height: 1.25;
-  text-transform: uppercase;
-  color: var(--text);
-}
-
-/* No border/box-shadow (clip-path would cut a shadow off): hover is an accent tint. */
-.shop-preview:hover,
-.shop-preview:focus-visible {
-  background: rgba(var(--accent-rgb), 0.16);
-  outline: none;
-}
-
-.shop-preview:hover .shop-preview-thumb img,
-.shop-preview:focus-visible .shop-preview-thumb img {
-  transform: scale(1.1);
-}
-
-/* Short screens: keep the panel from scrolling by showing one row of previews. */
-/* Shop categories: same rows as the previews, as buttons that open the flyout. */
-.shop-cat {
-  width: 100%;
+  height: 72px;
+  padding: 0 calc(var(--cut) - 6px) 0 156px;
   border: 0;
+  background: none;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  isolation: isolate;
 }
 
-.shop-cat-count {
+.shop-cat::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(255, 255, 255, 0.09);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  transition: background 0.3s ease;
+}
+
+.shop-cat-art {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;                /* art is 92px tall on a 72px card: the top pokes out */
+  width: 138px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.shop-cat-art img {
   display: block;
-  margin-top: 3px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  color: rgba(255, 255, 255, 0.45);
+  height: 92px;
+  width: auto;
+  image-rendering: pixelated;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.shop-cat-arrow {
+.shop-cat-name {
   font-family: 'Rajdhani', sans-serif;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.35);
-  transition: transform 0.3s ease, color 0.3s ease;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  line-height: 1.15;
+  text-transform: uppercase;
+  color: var(--text);
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.55), 0 0 18px rgba(var(--accent-rgb), 0.45);
 }
 
-.shop-cat[aria-expanded="true"] {
-  background: rgba(var(--accent-rgb), 0.2);
+.shop-cat:hover::before,
+.shop-cat:focus-visible::before {
+  background: rgba(var(--accent-rgb), 0.16);
 }
 
-.shop-cat[aria-expanded="true"] .shop-cat-arrow,
-.shop-cat:hover .shop-cat-arrow {
-  color: var(--accent);
-  transform: translateX(3px);
+.shop-cat[aria-expanded="true"]::before {
+  background: rgba(var(--accent-rgb), 0.24);
 }
 
-@media (max-height: 820px) {
-  .shop-preview-thumb {
-    width: 52px;
+.shop-cat:hover .shop-cat-art img,
+.shop-cat:focus-visible .shop-cat-art img,
+.shop-cat[aria-expanded="true"] .shop-cat-art img {
+  transform: translateY(-4px);
+}
+
+.shop-cat:focus-visible {
+  outline: none;
+}
+
+/* Narrow phone drawer: tighten so the labels still fit beside the art. */
+@media (max-width: 1024px) {
+  .shop-cat {
+    --cut: 26px;
+    padding-left: 148px;
+  }
+
+  .shop-cat-art {
+    left: 6px;
+  }
+
+  .shop-cat-name {
+    font-size: 14px;
+    letter-spacing: 1px;
   }
 }
 
@@ -807,7 +826,12 @@ button.side-more {
   }
 
   .shop-flyout-inner {
-    padding: 20px 16px 16px;
+    padding: calc(20px + var(--safe-top)) 16px calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + var(--safe-left));
+  }
+
+  /* The drawer runs the full screen height: keep its top clear of the notch. */
+  .side-panel-inner {
+    padding: calc(8px + var(--safe-top)) 16px calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + var(--safe-left));
   }
 
   .shop-flyout .nav-border {
@@ -857,7 +881,7 @@ button.side-more {
     z-index: 1001;
     align-items: center;
     justify-content: space-between;
-    padding: 0 16px;
+    padding: var(--safe-top) calc(16px + var(--safe-right)) 0 calc(16px + var(--safe-left));
     background: rgba(var(--panel-rgb), 0.9);
     border-bottom: 1px solid rgba(var(--accent-rgb), 0.22);
     backdrop-filter: blur(8px);
@@ -1211,9 +1235,28 @@ a.social-icon {
 @media (max-width: 768px) {
   .art-stage {
     height: 460px;
-    perspective: 800px;
+    perspective: none;
   }
 
+  /* Phones: flat sliding rows (see main.js), no 3D layers or big soft shadows. */
+  .art-stage.is-flat .art-track,
+  .art-stage.is-flat .art-item {
+    transform-style: flat;
+  }
+
+  .art-stage.is-flat .art-card {
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+    transition: none;
+  }
+
+  .art-stage.is-flat .art-card:hover,
+  .art-stage.is-flat .art-card:focus-visible {
+    transform: translate(-50%, -50%);
+  }
+
+  .art-stage.is-flat .art-card::after {
+    display: none;
+  }
 }
 
 .gallery-title-text {
@@ -1287,8 +1330,8 @@ a.social-icon {
 
 .lightbox-close {
   position: fixed;
-  top: 20px;
-  right: 20px;
+  top: calc(20px + var(--safe-top));
+  right: calc(20px + var(--safe-right));
   z-index: 100000;
   width: 52px;
   height: 52px;
@@ -1529,6 +1572,7 @@ a.social-icon {
   inset: 0;
   pointer-events: none;
   z-index: 0;
+  overflow: hidden;   /* the frames park past the edges; don't let them widen the page on phones */
 }
 
 .hud .hud-overlay {
@@ -1696,13 +1740,13 @@ html.modal-open {
 @media (max-width: 768px) {
   .site-modal-panel {
     --modal-gutter: 20px;
-    padding-top: 56px;
+    padding-top: calc(56px + var(--safe-top));
     padding-bottom: 64px;
   }
 
   .site-modal-close {
-    top: 12px;
-    right: 12px;
+    top: calc(12px + var(--safe-top));
+    right: calc(12px + var(--safe-right));
   }
 }
 
